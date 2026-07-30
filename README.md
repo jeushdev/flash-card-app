@@ -34,7 +34,7 @@ deck_id - which deck this card belongs to
 rating - last recall rating: Unfamiliar/Forgotten/Familiar/Mastered (the input you pick during review)
 repetitions - number of consecutive successful recalls in a row (SM-2's n)
 ease_factor - decimal value representing how easy this card is for you, starts at 2.5 and adjusts per review (SM-2's EF)
-interval - number of days until the next review (SM-2's I)
+interval_days - number of days until the next review (SM-2's I)
 last_reviewed - date of the most recent review
 next_review_date - last_reviewed + interval; the date the card becomes due
 
