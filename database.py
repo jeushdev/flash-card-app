@@ -2,15 +2,15 @@ from models import Deck, Card
 import sqlite3
 
 def create_card(card):
-    with sqlite3.connect("flash-card-app.db") as conn:
+    with sqlite3.connect("flashcard.db") as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
-        cursor.execute("INSERT INTO cards (front, back) VALUES (?, ?)", (card.front, card.back))
+        cursor.execute("INSERT INTO cards (front, back, deck_id, rating, repetitions, ease_factor, interval_days, last_reviewed, next_review_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ? )", (card.front, card.back, card.deck_id, card.rating, card.repetitions, card.ease_factor, card.interval_days, card.last_reviewed, card.next_review_date))
         conn.commit()
 
 def get_all_card():
-    with sqlite3.connect("flash-card-app.db") as conn:
+    with sqlite3.connect("flashcard.db") as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
