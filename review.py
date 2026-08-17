@@ -1,4 +1,5 @@
 from models import Deck, Card
+import sm2
 import database as db
 
 rating_map = {
@@ -23,7 +24,8 @@ def run_review_session():
             print("Invalid input, try again.")
 
         rating = rating_map[rating_input]
-        db.update_card_rating(card.id, rating)
-        print("Card has been rated.")
+        updates = sm2.process_rating(card, rating)
+        db.update_card_review(card.id, updates)
+        print("Card has been reviewed.")
 
 run_review_session()
