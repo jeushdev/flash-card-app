@@ -23,5 +23,19 @@ def get_all_cards():
 
         return cards
 
+def get_due_cards():
+    with sqlite3.connect("flashcard.db") as conn:
+        today_str = date.today().isoformat()
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT * FROM cards WHERE next_review_date <= ?", (today_str,))
+        all_rows = cursor.fetchall()
+        cards = []
+        for row in all_rows:
+            cards.append(Card(row["front"], row["back"], row["deck_id"], row["rating"], row["repetitions"], row["ease_factor"], row["interval_days"], row["last_reviewed"], row["next_review_date"], row["id"]))
+
+        return cards
+
 
 
