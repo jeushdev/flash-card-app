@@ -1,4 +1,5 @@
 from models import Deck, Card
+from datetime import date
 import sqlite3
 
 def create_card(card):
@@ -9,7 +10,7 @@ def create_card(card):
         cursor.execute("INSERT INTO cards (front, back, deck_id, rating, repetitions, ease_factor, interval_days, last_reviewed, next_review_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ? )", (card.front, card.back, card.deck_id, card.rating, card.repetitions, card.ease_factor, card.interval_days, card.last_reviewed, card.next_review_date))
         conn.commit()
 
-def get_all_card():
+def get_all_cards():
     with sqlite3.connect("flashcard.db") as conn:
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
@@ -21,3 +22,6 @@ def get_all_card():
             cards.append(Card(row["front"], row["back"], row["deck_id"], row["rating"], row["repetitions"], row["ease_factor"], row["interval_days"], row["last_reviewed"], row["next_review_date"], row["id"]))
 
         return cards
+
+
+

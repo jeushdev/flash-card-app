@@ -12,7 +12,8 @@ class Card:
         self.last_reviewed = last_reviewed
         self.next_review_date = next_review_date if next_review_date else date.today().isoformat()
         self.id = id
-
+        
+class Deck:
     def __init__(self, name, course, created_on, last_opened, id = None):
         self.name = name
         self.course = course
