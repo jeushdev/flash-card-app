@@ -2,11 +2,13 @@ from fastapi import FastAPI
 import database as db
 from pydantic import BaseModel
 import sm2
+from fastapi.staticfiles import StaticFiles
 
 class RatingInput(BaseModel):
     rating: str
 
 app = FastAPI()
+
 
 @app.get("/due-cards")
 def due_cards():
@@ -25,3 +27,5 @@ def rate_card(card_id : int, rating_input : RatingInput):
     db.update_card_review(card_id, updates)
     return updates
 
+
+app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")

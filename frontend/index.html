@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Flashcards</title>
+</head>
+<body>
+  <h1>Review</h1>
+  <div id="card-area">
+    <p id="front-text"></p>
+    <button id="reveal-btn">Reveal Answer</button>
+    <p id="back-text" style="display: none;"></p>
+    <div id="rating-buttons" style="display: none;">
+      <button class="rate-btn" data-rating="Forgotten">Forgotten</button>
+      <button class="rate-btn" data-rating="Okay">Okay</button>
+      <button class="rate-btn" data-rating="Familiar">Familiar</button>
+      <button class="rate-btn" data-rating="Mastered">Mastered</button>
+    </div>
+  </div>
+  <p id="done-text" style="display: none;">No cards due right now.</p>
+
+  <script src="script.js"></script>
+</body>
+</html>
