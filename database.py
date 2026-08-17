@@ -53,5 +53,13 @@ def update_card_review(card_id, updates):
         cursor.execute("UPDATE cards SET rating = ?, ease_factor = ?, repetitions = ?, interval_days = ?, next_review_date = ?, last_reviewed = ? WHERE id = ? ", (updates["rating"], updates["ease_factor"], updates["repetitions"], updates["interval_days"], updates["next_review_date"], updates["last_reviewed"], card_id,))
         conn.commit()
 
+def get_card_by_id(card_id):
+    with sqlite3.connect("flashcard.db") as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT * FROM cards WHERE id = ?", (card_id,))
+        card = cursor.fetchone()
+        return Card(card["front"], card["back"], card["deck_id"], card["rating"], card["repetitions"], card["ease_factor"], card["interval_days"], card["last_reviewed"], card["next_review_date"], card["id"])
 
 
