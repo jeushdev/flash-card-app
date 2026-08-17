@@ -37,5 +37,15 @@ def get_due_cards():
 
         return cards
 
+def update_card_rating(card_id, new_rating):
+     with sqlite3.connect("flashcard.db") as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        cursor.execute("UPDATE cards SET rating = ? WHERE id = ? ", (new_rating, card_id,))
+        conn.commit()
+
+
+
 
 
