@@ -63,3 +63,59 @@ def get_card_by_id(card_id):
         return Card(card["front"], card["back"], card["deck_id"], card["rating"], card["repetitions"], card["ease_factor"], card["interval_days"], card["last_reviewed"], card["next_review_date"], card["id"])
 
 
+def create_deck(deck):
+    with sqlite3.connect("flashcard.db") as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        cursor.execute("INSERT INTO decks (name, course , created_on , last_opened ) VALUES (?, ?, ?, ?)", (deck.name, deck.course, deck.created_on, deck.last_opened))
+        conn.commit()
+        return cursor.lastrowid
+
+def get_all_decks():
+    with sqlite3.connect("flashcard.db") as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT * FROM decks")
+        all_rows = cursor.fetchall()
+        decks = []
+        for row in all_rows:
+            decks.append(Deck(row["name"], row["course"], row["created_on"], row["last_opened"], row["id"]))
+
+        return decks
+
+def clear_tables():
+    with sqlite3.connect("flashcard.db") as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM cards")
+        cursor.execute("DELETE FROM decks")
+        conn.commit()
+
+def create_tables():
+    with sqlite3.connect("flashcard.db") as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS cards(
+                id INTEGER PRIMARY KEY,
+                front TEXT,
+                back TEXT,
+                deck_id INT,
+                rating TEXT,
+                repetitions INT,
+                ease_factor FLOAT,
+                interval_days INT,
+                last_reviewed TEXT,
+                next_review_date TEXT
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS decks(
+                id INTEGER PRIMARY KEY,
+                name TEXT,
+                course TEXT,
+                created_on TEXT,
+                last_opened TEXT
+            )
+        """)
+        conn.commit()

@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 import database as db
+import models
 from pydantic import BaseModel
 import sm2
 from fastapi.staticfiles import StaticFiles
@@ -7,11 +8,16 @@ from fastapi.staticfiles import StaticFiles
 class RatingInput(BaseModel):
     rating: str
 
+class DeckInput(BaseModel):
+    name: str
+    course: str
+
+
 app = FastAPI()
 
 
 @app.get("/due-cards")
-def due_cards():
+def get_due_cards():
     cards = db.get_due_cards()
     due_cards = []
     for card in cards:
@@ -27,5 +33,19 @@ def rate_card(card_id : int, rating_input : RatingInput):
     db.update_card_review(card_id, updates)
     return updates
 
+@app.get("/decks")
+def get_decks():
+    decks = db.get_all_decks()
+    all_decks = []
+    for deck in decks:
+        all_decks.append(deck.__dict__)
+    return all_decks
+
+@app.post("/decks")
+def create_deck(deck_input: DeckInput):
+    new_deck = models.Deck(deck_input.name, deck_input.course)
+    db.create_deck(new_deck)
+    return new_deck.__dict__
+    
 
 app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")
