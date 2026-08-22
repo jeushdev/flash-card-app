@@ -8,9 +8,29 @@ const revealBtn = document.getElementById("reveal-btn");
 const ratingButtons = document.getElementById("rating-buttons");
 const doneText = document.getElementById("done-text");
 
+async function loadDecks() {
+  const response = await fetch("/decks");
+  const decks = await response.json();
+
+  const deckList = document.getElementById("deck-list");
+
+  decks.forEach(deck => {
+    const button = document.createElement("button");
+    button.textContent = deck.name;
+    button.addEventListener("click", () => selectDeck(deck.id));
+    deckList.appendChild(button);
+  });
+}
+
+function selectDeck(deckId) {
+  document.getElementById("deck-picker").style.display = "none";
+  document.getElementById("card-area").style.display = "block";
+  loadDueCards(deckId);
+}
+
 // Fetch the due cards from your FastAPI endpoint when the page loads
-async function loadDueCards() {
-  const response = await fetch("/due-cards");
+async function loadDueCards(deckId) {
+  const response = await fetch(`/due-cards/${deckId}`);
   dueCards = await response.json();
   currentIndex = 0;
   showCurrentCard();
@@ -54,4 +74,4 @@ document.querySelectorAll(".rate-btn").forEach(button => {
   });
 });
 
-loadDueCards();
+loadDecks();
