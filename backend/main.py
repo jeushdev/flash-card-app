@@ -25,6 +25,14 @@ def get_due_cards():
     # convert cards to JSON-friendly format here
     return due_cards
 
+@app.get("/due-cards/{deck_id}")
+def get_due_cards_by_deck(deck_id: int):
+    cards = db.get_due_cards_by_deck(deck_id)
+    due_cards = []
+    for card in cards:
+        due_cards.append(card.__dict__)
+    return due_cards
+
 @app.post("/cards/{card_id}/rate")
 def rate_card(card_id : int, rating_input : RatingInput):
     rating = rating_input.rating
