@@ -1,5 +1,5 @@
 let dueCards = [];
-let currentIndex = 0;
+let examMode = false;
 
 // Grab elements once, reuse them
 const frontText = document.getElementById("front-text");
@@ -23,27 +23,28 @@ async function loadDecks() {
 }
 
 function selectDeck(deckId) {
+  examMode = document.getElementById("exam-mode-toggle").checked;
   document.getElementById("deck-picker").style.display = "none";
   document.getElementById("card-area").style.display = "block";
-  loadDueCards(deckId);
+  loadDueCards(deckId, examMode);
 }
 
-// Fetch the due cards from your FastAPI endpoint when the page loads
-async function loadDueCards(deckId) {
-  const response = await fetch(`/due-cards/${deckId}`);
+async function loadDueCards(deckId, examMode) {
+  const url = examMode ? `/exam-cards/${deckId}` : `/due-cards/${deckId}`;
+  const response = await fetch(url);
   dueCards = await response.json();
   currentIndex = 0;
   showCurrentCard();
 }
 
 function showCurrentCard() {
-  if (currentIndex >= dueCards.length) {
+  if (dueCards.length === 0) {
     document.getElementById("card-area").style.display = "none";
     doneText.style.display = "block";
     return;
   }
 
-  const card = dueCards[currentIndex];
+  const card = dueCards[0];
   frontText.textContent = card.front;
   backText.textContent = card.back;
   backText.style.display = "none";
@@ -60,17 +61,24 @@ revealBtn.addEventListener("click", () => {
 // Every rating button, when clicked, POSTs to your rating endpoint
 document.querySelectorAll(".rate-btn").forEach(button => {
   button.addEventListener("click", async () => {
-    const card = dueCards[currentIndex];
     const rating = button.dataset.rating;
 
-    await fetch(`/cards/${card.id}/rate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rating: rating })
-    });
-
-    currentIndex++;
-    showCurrentCard();
+    if (examMode) {
+      const card = dueCards.shift(); // remove current card from front
+      if (rating !== "Mastered") {
+        dueCards.push(card); // send it to the back if not mastered
+      }
+      showCurrentCard();
+    } else {
+      const card = dueCards[0];
+      await fetch(`/cards/${card.id}/rate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating: rating })
+      });
+      dueCards.shift();
+      showCurrentCard();
+    }
   });
 });
 
