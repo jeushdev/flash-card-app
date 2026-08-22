@@ -1,33 +1,168 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="dark">
 <head>
-  <title>Flashcards</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcards // Workspace</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            notion: {
+              bg: '#191919',
+              card: '#202020',
+              hover: '#2c2c2c',
+              border: '#2f2f2f',
+              text: '#d4d4d4',
+              muted: '#787774',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <h1>Flashcards</h1>
 
-  <div id="deck-picker">
-    <h2>Choose a deck</h2>
-    <label>
-      <input type="checkbox" id="exam-mode-toggle">
-      Exam mode (ignore due dates)
-    </label>
-    <div id="deck-list"></div>
-  </div>
+<body class="bg-notion-bg text-notion-text font-sans min-h-screen antialiased flex flex-col justify-between selection:bg-neutral-800 selection:text-neutral-200">
 
-  <div id="card-area" style="display: none;">
-    <button id="exit-btn">Exit to Dashboard</button>
-    <p id="front-text"></p>
-    <button id="reveal-btn">Reveal Answer</button>
-    <p id="back-text" style="display: none;"></p>
-    <div id="rating-buttons" style="display: none;">
-      <button class="rate-btn" data-rating="Forgotten">Forgotten</button>
-      <button class="rate-btn" data-rating="Okay">Okay</button>
-      <button class="rate-btn" data-rating="Familiar">Familiar</button>
-      <button class="rate-btn" data-rating="Mastered">Mastered</button>
+  <!-- Minimalist Top Navigation -->
+  <header class="border-b border-notion-border py-4 px-6 sm:px-12 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <i data-lucide="layers" class="w-5 h-5 text-neutral-400"></i>
+      <span class="font-medium tracking-tight text-neutral-200">Recall / Workspace</span>
     </div>
-  </div>
-  <p id="done-text" style="display: none;">No cards due right now.</p>
+    <div class="flex items-center gap-4 text-xs text-notion-muted">
+      <span class="hidden sm:inline-flex items-center gap-1 font-mono">
+        <kbd class="px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-neutral-300">Space</kbd> Flip
+      </span>
+      <span class="hidden sm:inline-flex items-center gap-1 font-mono">
+        <kbd class="px-1.5 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-neutral-300">1-4</kbd> Rate
+      </span>
+    </div>
+  </header>
+
+  <!-- Main View Area -->
+  <main class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 max-w-3xl w-full mx-auto">
+    
+    <!-- 1. DECK PICKER VIEW -->
+    <section id="deck-picker" class="w-full space-y-6">
+      <div class="space-y-1 text-center sm:text-left">
+        <h1 class="text-2xl font-semibold text-neutral-100 tracking-tight">Available Decks</h1>
+        <p class="text-sm text-notion-muted">Select a module to initiate active recall review.</p>
+      </div>
+
+      <!-- Controls: Exam Mode -->
+      <div class="p-3.5 bg-notion-card border border-notion-border rounded-lg flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+          <div>
+            <label for="exam-mode-toggle" class="text-sm font-medium text-neutral-200 cursor-pointer">Exam Mode</label>
+            <p class="text-xs text-notion-muted">Ignore spaced repetition intervals and loop non-mastered cards</p>
+          </div>
+        </div>
+        <input type="checkbox" id="exam-mode-toggle" class="w-4 h-4 accent-amber-500 cursor-pointer rounded bg-neutral-800 border-neutral-700">
+      </div>
+
+      <!-- Decks Grid -->
+      <div id="deck-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"></div>
+    </section>
+
+    <!-- 2. ACTIVE STUDY / FLASHCARD VIEW -->
+    <section id="card-area" class="w-full space-y-6 hidden">
+      
+      <!-- Top Action Bar -->
+      <div class="flex items-center justify-between">
+        <button id="exit-btn" class="text-xs text-notion-muted hover:text-neutral-200 flex items-center gap-1.5 transition-colors">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Decks
+        </button>
+        <span id="queue-counter" class="text-xs font-mono px-2.5 py-1 bg-notion-card border border-notion-border rounded-full text-neutral-300">
+          Card 1 / 1
+        </span>
+      </div>
+
+      <!-- 3D Interactive Card Container -->
+      <div class="perspective-1000 w-full min-h-[320px] cursor-pointer" id="card-viewport">
+        <div id="card-inner" class="relative w-full h-full min-h-[320px] transform-style-3d transition-transform duration-500 rounded-xl border border-notion-border bg-notion-card p-8 flex flex-col justify-between shadow-2xl hover:border-neutral-600 transition-colors">
+          
+          <!-- Card Front -->
+          <div id="card-front" class="backface-hidden absolute inset-0 p-8 flex flex-col justify-between">
+            <span class="text-xs uppercase tracking-wider font-mono text-neutral-500">Front (Prompt)</span>
+            <div class="my-auto text-center">
+              <p id="front-text" class="text-xl sm:text-2xl font-medium text-neutral-100 leading-relaxed"></p>
+            </div>
+            <div class="text-center text-xs text-notion-muted flex items-center justify-center gap-1.5">
+              <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i> Click or tap Space to flip
+            </div>
+          </div>
+
+          <!-- Card Back -->
+          <div id="card-back" class="backface-hidden rotate-y-180 absolute inset-0 p-8 flex flex-col justify-between bg-neutral-900/60 rounded-xl">
+            <span class="text-xs uppercase tracking-wider font-mono text-cyan-500">Back (Answer)</span>
+            <div class="my-auto text-center">
+              <p id="back-text" class="text-lg sm:text-xl text-neutral-200 leading-relaxed"></p>
+            </div>
+            <div class="text-center text-xs text-notion-muted">
+              Select rating below to advance
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Rating Actions -->
+      <div id="rating-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2 opacity-0 pointer-events-none transition-opacity duration-200">
+        <button class="rate-btn flex flex-col items-center justify-center p-3 bg-neutral-900 border border-neutral-800 rounded-lg hover:border-red-500/50 hover:bg-red-500/10 text-neutral-300 hover:text-red-400 transition-all text-xs font-medium" data-rating="Forgotten">
+          <span>Forgotten</span>
+          <span class="text-[10px] font-mono text-neutral-600 mt-0.5">Key 1</span>
+        </button>
+        <button class="rate-btn flex flex-col items-center justify-center p-3 bg-neutral-900 border border-neutral-800 rounded-lg hover:border-amber-500/50 hover:bg-amber-500/10 text-neutral-300 hover:text-amber-400 transition-all text-xs font-medium" data-rating="Okay">
+          <span>Okay</span>
+          <span class="text-[10px] font-mono text-neutral-600 mt-0.5">Key 2</span>
+        </button>
+        <button class="rate-btn flex flex-col items-center justify-center p-3 bg-neutral-900 border border-neutral-800 rounded-lg hover:border-blue-500/50 hover:bg-blue-500/10 text-neutral-300 hover:text-blue-400 transition-all text-xs font-medium" data-rating="Familiar">
+          <span>Familiar</span>
+          <span class="text-[10px] font-mono text-neutral-600 mt-0.5">Key 3</span>
+        </button>
+        <button class="rate-btn flex flex-col items-center justify-center p-3 bg-neutral-900 border border-neutral-800 rounded-lg hover:border-emerald-500/50 hover:bg-emerald-500/10 text-neutral-300 hover:text-emerald-400 transition-all text-xs font-medium" data-rating="Mastered">
+          <span>Mastered</span>
+          <span class="text-[10px] font-mono text-neutral-600 mt-0.5">Key 4</span>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- 3. QUEUE COMPLETED / EMPTY STATE -->
+    <section id="done-view" class="w-full text-center space-y-4 hidden">
+      <div class="w-12 h-12 rounded-full bg-neutral-800 border border-neutral-700 flex items-center justify-center mx-auto text-emerald-400">
+        <i data-lucide="check" class="w-6 h-6"></i>
+      </div>
+      <div class="space-y-1">
+        <h2 class="text-lg font-semibold text-neutral-200">Deck Cleared</h2>
+        <p class="text-xs text-notion-muted">All active cards in this queue have been reviewed.</p>
+      </div>
+      <button id="done-exit-btn" class="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded-lg text-xs font-medium text-neutral-200 transition-colors">
+        Return to Dashboard
+      </button>
+    </section>
+
+  </main>
+
+  <footer class="py-4 border-t border-notion-border text-center text-xs text-neutral-600 font-mono">
+    FastAPI Session Active
+  </footer>
 
   <script src="script.js"></script>
 </body>
