@@ -1,5 +1,6 @@
 let dueCards = [];
 let examMode = false;
+let currentDeckId = null;
 
 // Grab elements once, reuse them
 const frontText = document.getElementById("front-text");
@@ -7,6 +8,24 @@ const backText = document.getElementById("back-text");
 const revealBtn = document.getElementById("reveal-btn");
 const ratingButtons = document.getElementById("rating-buttons");
 const doneText = document.getElementById("done-text");
+
+function selectDeck(deckId) {
+  examMode = document.getElementById("exam-mode-toggle").checked;
+  document.getElementById("deck-picker").style.display = "none";
+  document.getElementById("card-area").style.display = "block";
+
+  if (deckId === currentDeckId) {
+    showCurrentCard(); // resume — dueCards already has the remaining queue
+  } else {
+    currentDeckId = deckId;
+    loadDueCards(deckId, examMode);
+  }
+}
+
+document.getElementById("exit-btn").addEventListener("click", () => {
+  document.getElementById("card-area").style.display = "none";
+  document.getElementById("deck-picker").style.display = "block";
+});
 
 async function loadDecks() {
   const response = await fetch("/decks");
