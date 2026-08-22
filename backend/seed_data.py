@@ -10,21 +10,32 @@ def seed():
     past = (today - timedelta(days=2)).isoformat()
     future = (today + timedelta(days=5)).isoformat()
 
-    geography_id = db.create_deck(Deck("Geography", "GEO101"))
-    math_id = db.create_deck(Deck("Math", "MATH101"))
-    cs_id = db.create_deck(Deck("Computer Science", "CS101"))
-
-    test_cards = [
-        Card("What is the capital of France?", "Paris", deck_id=geography_id, next_review_date=today.isoformat()),
-        Card("2 + 2 = ?", "4", deck_id=math_id, next_review_date=past),
-        Card("What does CPU stand for?", "Central Processing Unit", deck_id=cs_id, next_review_date=future),
-        Card("What is a variable?", "A named container for a value", deck_id=cs_id, next_review_date=today.isoformat()),
+    deck_names = [
+        ("Geography", "GEO101"),
+        ("Computer Science", "CS101"),
     ]
 
-    for card in test_cards:
-        db.create_card(card)
+    for deck_name, course in deck_names:
+        deck_id = db.create_deck(Deck(deck_name, course))
 
-    print(f"Seeded 3 decks and {len(test_cards)} cards.")
+        for i in range(1, 21):
+            # Mix due dates: mostly due today, some overdue, some future
+            if i % 5 == 0:
+                next_review = future
+            elif i % 7 == 0:
+                next_review = past
+            else:
+                next_review = today.isoformat()
+
+            card = Card(
+                front=f"{deck_name} question {i}",
+                back=f"{deck_name} answer {i}",
+                deck_id=deck_id,
+                next_review_date=next_review
+            )
+            db.create_card(card)
+
+    print(f"Seeded {len(deck_names)} decks with 20 cards each (40 total).")
 
 if __name__ == "__main__":
     seed()
