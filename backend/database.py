@@ -23,6 +23,20 @@ def get_all_cards():
 
         return cards
 
+def get_all_cards_by_deck(deck_id):
+    with sqlite3.connect("flashcard.db") as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT * FROM cards WHERE deck_id = ?", (deck_id,))
+        all_rows = cursor.fetchall()
+        cards = []
+        for row in all_rows:
+            cards.append(Card(row["front"], row["back"], row["deck_id"], row["rating"], row["repetitions"], row["ease_factor"], row["interval_days"], row["last_reviewed"], row["next_review_date"], row["id"]))
+
+        return cards
+        
+
 def get_due_cards_by_deck(deck_id):
     with sqlite3.connect("flashcard.db") as conn:
         today_str = date.today().isoformat()

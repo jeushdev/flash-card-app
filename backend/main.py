@@ -33,6 +33,14 @@ def get_due_cards_by_deck(deck_id: int):
         due_cards.append(card.__dict__)
     return due_cards
 
+@app.get("/exam-cards/{deck_id}")
+def get_all_cards_by_deck(deck_id : int):
+    cards = db.get_all_cards_by_deck(deck_id)
+    all_cards = []
+    for card in cards:
+        all_cards.append(card.__dict__)
+    return all_cards
+
 @app.post("/cards/{card_id}/rate")
 def rate_card(card_id : int, rating_input : RatingInput):
     rating = rating_input.rating
