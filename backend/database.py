@@ -26,45 +26,63 @@ def get_all_cards():
 
             return cards
         
-def get_due_cards():
+def get_due_cards(user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
             today_str = date.today().isoformat()
-            cursor.execute("SELECT * FROM cards WHERE next_review_date <= %s", (today_str,))
+            cursor.execute(
+                "SELECT cards.* FROM cards "
+                "JOIN decks ON cards.deck_id = decks.id "
+                "WHERE decks.user_id = %s AND cards.next_review_date <= %s",
+                (user_id, today_str))
             all_rows = cursor.fetchall()
             cards = []
             for row in all_rows:
                 cards.append(Card(row["front"], row["back"], row["deck_id"], row["rating"], row["repetitions"], row["ease_factor"], row["interval_days"], row["last_reviewed"], row["next_review_date"], row["id"]))
             return cards
 
-def get_due_cards_by_deck(deck_id):
+def get_due_cards_by_deck(deck_id, user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
             today_str = date.today().isoformat()
-            cursor.execute("SELECT * FROM cards WHERE deck_id = %s AND next_review_date <= %s", (deck_id, today_str))
+            cursor.execute(
+                "SELECT cards.* FROM cards "
+                "JOIN decks ON cards.deck_id = decks.id "
+                "WHERE decks.user_id = %s AND cards.deck_id = %s AND cards.next_review_date <= %s",
+                (user_id, deck_id, today_str))
             all_rows = cursor.fetchall()
             cards = []
             for row in all_rows:
                 cards.append(Card(row["front"], row["back"], row["deck_id"], row["rating"], row["repetitions"], row["ease_factor"], row["interval_days"], row["last_reviewed"], row["next_review_date"], row["id"]))
             return cards
 
-def get_all_cards_by_deck(deck_id):
+def get_all_cards_by_deck(deck_id, user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-            cursor.execute("SELECT * FROM cards WHERE deck_id = %s", (deck_id,))
+            cursor.execute(
+                "SELECT cards.* FROM cards "
+                "JOIN decks ON cards.deck_id = decks.id "
+                "WHERE decks.user_id = %s AND cards.deck_id = %s",
+                (user_id, deck_id))
             all_rows = cursor.fetchall()
             cards = []
             for row in all_rows:
                 cards.append(Card(row["front"], row["back"], row["deck_id"], row["rating"], row["repetitions"], row["ease_factor"], row["interval_days"], row["last_reviewed"], row["next_review_date"], row["id"]))
             return cards
 
-def get_card_by_id(card_id):
+def get_card_by_id(card_id, user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-            cursor.execute("SELECT * FROM cards WHERE id = %s", (card_id,))
+            cursor.execute(
+                "SELECT cards.* FROM cards "
+                "JOIN decks ON cards.deck_id = decks.id "
+                "WHERE cards.id = %s AND decks.user_id = %s",
+                (card_id, user_id))
             row = cursor.fetchone()
+            if row is None:
+                return None
             return Card(row["front"], row["back"], row["deck_id"], row["rating"], row["repetitions"], row["ease_factor"], row["interval_days"], row["last_reviewed"], row["next_review_date"], row["id"])
-
+        
 def update_card_rating(card_id, new_rating):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor() as cursor:
@@ -91,10 +109,10 @@ def create_deck(deck, user_id):
         conn.commit()
         return new_id
 
-def get_all_decks():
+def get_all_decks(user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-            cursor.execute("SELECT * FROM decks")
+            cursor.execute("SELECT * FROM decks WHERE user_id = %s", (user_id,))
             all_rows = cursor.fetchall()
             decks = []
             for row in all_rows:

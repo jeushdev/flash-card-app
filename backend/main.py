@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header, Depends
 import database as db
 import models
 from pydantic import BaseModel
@@ -26,52 +26,61 @@ class LoginInput(BaseModel):
 
 app = FastAPI()
 
+def get_current_user_id(authorization: str = Header(...)) -> int:
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid authorization header")
+    token = authorization.replace("Bearer ", "")
+    user_id = sec.decode_access_token(token)
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    return user_id
 
 @app.get("/due-cards")
-def get_due_cards():
-    cards = db.get_due_cards()
+def get_due_cards(user_id: int = Depends(get_current_user_id)):
+    cards = db.get_due_cards(user_id)
     due_cards = []
     for card in cards:
         due_cards.append(card.__dict__)
-    # convert cards to JSON-friendly format here
     return due_cards
 
 @app.get("/due-cards/{deck_id}")
-def get_due_cards_by_deck(deck_id: int):
-    cards = db.get_due_cards_by_deck(deck_id)
+def get_due_cards_by_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):
+    cards = db.get_due_cards_by_deck(deck_id, user_id)
     due_cards = []
     for card in cards:
         due_cards.append(card.__dict__)
     return due_cards
 
 @app.get("/exam-cards/{deck_id}")
-def get_all_cards_by_deck(deck_id : int):
-    cards = db.get_all_cards_by_deck(deck_id)
+def get_all_cards_by_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):
+    cards = db.get_all_cards_by_deck(deck_id, user_id)
     all_cards = []
     for card in cards:
         all_cards.append(card.__dict__)
     return all_cards
 
 @app.post("/cards/{card_id}/rate")
-def rate_card(card_id : int, rating_input : RatingInput):
+def rate_card(card_id: int, rating_input: RatingInput, user_id: int = Depends(get_current_user_id)):
     rating = rating_input.rating
-    card = db.get_card_by_id(card_id)
+    card = db.get_card_by_id(card_id, user_id)
+    if card is None:
+        raise HTTPException(status_code=404, detail="Card not found")
     updates = sm2.process_rating(card, rating)
     db.update_card_review(card_id, updates)
     return updates
 
 @app.get("/decks")
-def get_decks():
-    decks = db.get_all_decks()
+def get_decks(user_id: int = Depends(get_current_user_id)):
+    decks = db.get_all_decks(user_id)
     all_decks = []
     for deck in decks:
         all_decks.append(deck.__dict__)
     return all_decks
 
 @app.post("/decks")
-def create_deck(deck_input: DeckInput):
+def create_deck(deck_input: DeckInput, user_id: int = Depends(get_current_user_id)):
     new_deck = models.Deck(deck_input.name)
-    db.create_deck(new_deck)
+    db.create_deck(new_deck, user_id)
     return new_deck.__dict__
 
 @app.post("/signup")
