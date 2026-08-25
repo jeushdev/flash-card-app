@@ -51,3 +51,21 @@ I'll be using SM-2 Algorithm to calculate optimal review intervals for flashcard
 success_rep will be the repetitions(n)
 status will be ease factor(ef)
 next_review_date will be interval(i)
+
+
+## Status
+
+v1 complete. Built: flashcard CRUD, due-today queue, rating +
+SM-2 scheduling, FastAPI + browser frontend, decks with
+filtering, exam mode (session-local pass/requeue). Delete/modify
+(originally scoped as v1) deferred — not needed yet.
+
+## Version 2.1 (updated)
+- Rating history log
+- Delete/modify flashcards and decks
+- Multi-user authentication + real user accounts
+- Migrate from SQLite to a hosted database (Supabase/Postgres)
+- Deploy online
+- XP/leveling system
+- CSV import
+- Offline-capable version
