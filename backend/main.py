@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 import database as db
 import models
 from pydantic import BaseModel
@@ -17,6 +17,10 @@ class AccountInput(BaseModel):
     email: str
     username: str
     name: str
+    password: str
+
+class LoginInput(BaseModel):
+    email: str
     password: str
 
 
@@ -76,5 +80,14 @@ def signup(account_input: AccountInput):
     new_account = models.User(account_input.email, account_input.username, account_input.name, hashed_password)
     new_id = db.create_user(new_account)
     return {"id": new_id, "email": new_account.email, "username": new_account.username, "name": new_account.name}
+
+@app.post("/login")
+def login(login_input: LoginInput):
+    account = db.get_user_by_email(login_input.email)
+    if account is None or not sec.verify_password(login_input.password, account.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    token = sec.create_access_token(account.id)
+    return {"access_token": token, "token_type": "bearer"}
+
 
 app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")

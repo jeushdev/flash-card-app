@@ -1,4 +1,4 @@
-from models import Deck, Card
+from models import Deck, Card, User
 from datetime import date
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -116,3 +116,12 @@ def create_user(user):
             new_id = cursor.fetchone()[0]
         conn.commit()
         return new_id
+
+def get_user_by_email(email):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
+            row = cursor.fetchone()
+            if row is None:
+                return None
+            return User(row["email"], row["username"], row["name"], row["password_hash"], row["id"], row["created_on"])
