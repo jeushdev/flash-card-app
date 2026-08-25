@@ -3,7 +3,6 @@ import database as db
 from datetime import date, timedelta
 
 def seed():
-    db.create_tables()
     db.clear_tables()
 
     today = date.today()
@@ -15,8 +14,10 @@ def seed():
         ("Computer Science", "CS101"),
     ]
 
+    TEST_USER_ID = 1
+
     for deck_name, course in deck_names:
-        deck_id = db.create_deck(Deck(deck_name, course))
+        deck_id = db.create_deck(Deck(deck_name, course), TEST_USER_ID)
 
         for i in range(1, 21):
             # Mix due dates: mostly due today, some overdue, some future
