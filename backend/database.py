@@ -107,3 +107,12 @@ def clear_tables():
             cursor.execute("DELETE FROM cards")
             cursor.execute("DELETE FROM decks")
         conn.commit()
+
+def create_user(user):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+
+            cursor.execute("INSERT INTO users (email, username, name, password_hash, created_on) VALUES (%s, %s, %s, %s, %s) RETURNING id", (user.email, user.username, user.name, user.password_hash, user.created_on))
+            new_id = cursor.fetchone()[0]
+        conn.commit()
+        return new_id

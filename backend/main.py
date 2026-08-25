@@ -4,6 +4,7 @@ import models
 from pydantic import BaseModel
 import sm2
 from fastapi.staticfiles import StaticFiles
+import security as sec
 
 class RatingInput(BaseModel):
     rating: str
@@ -11,6 +12,12 @@ class RatingInput(BaseModel):
 class DeckInput(BaseModel):
     name: str
     course: str
+
+class AccountInput(BaseModel):
+    email: str
+    username: str
+    name: str
+    password: str
 
 
 app = FastAPI()
@@ -59,9 +66,15 @@ def get_decks():
 
 @app.post("/decks")
 def create_deck(deck_input: DeckInput):
-    new_deck = models.Deck(deck_input.name, deck_input.course)
+    new_deck = models.Deck(deck_input.name)
     db.create_deck(new_deck)
     return new_deck.__dict__
-    
+
+@app.post("/signup")
+def signup(account_input: AccountInput):
+    hashed_password = sec.hash_password(account_input.password)
+    new_account = models.User(account_input.email, account_input.username, account_input.name, hashed_password)
+    new_id = db.create_user(new_account)
+    return {"id": new_id, "email": new_account.email, "username": new_account.username, "name": new_account.name}
 
 app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")

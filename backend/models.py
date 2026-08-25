@@ -19,3 +19,12 @@ class Deck:
         self.created_on = created_on if created_on else date.today().isoformat()
         self.last_opened = last_opened 
         self.id = id
+
+class User:
+    def __init__(self, email, username, name, password_hash, id=None, created_on=None):
+        self.email = email
+        self.username = username
+        self.name = name
+        self.password_hash = password_hash
+        self.id = id
+        self.created_on = created_on if created_on else date.today().isoformat()
