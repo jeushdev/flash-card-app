@@ -121,11 +121,27 @@ def get_deck_by_id(deck_id, user_id):
 def get_all_decks(user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-            cursor.execute("SELECT * FROM decks WHERE user_id = %s", (user_id,))
+            cursor.execute(
+                "SELECT decks.*, courses.color AS course_color, "
+                "COUNT(cards.id) AS total_cards, "  # <-- CHECK THIS IS HERE
+                "COUNT(cards.id) FILTER (WHERE cards.next_review_date <= CURRENT_DATE) AS due_count "
+                "FROM decks "
+                "LEFT JOIN cards ON cards.deck_id = decks.id "
+                "LEFT JOIN courses ON decks.course_id = courses.id "
+                "WHERE decks.user_id = %s "
+                "GROUP BY decks.id, courses.color "
+                "ORDER BY decks.name",
+                (user_id,)
+            )
             all_rows = cursor.fetchall()
             decks = []
             for row in all_rows:
-                decks.append(Deck(row["name"], row["course_id"], row["created_on"], row["last_opened"], row["id"]))
+                deck = Deck(row["name"], row["course_id"], row["created_on"], row["last_opened"], row["id"])
+                deck_dict = deck.__dict__
+                deck_dict["due_count"] = row["due_count"]
+                deck_dict["total_cards"] = row["total_cards"]  # <-- AND CHECK THIS IS HERE
+                deck_dict["course_color"] = row["course_color"]  
+                decks.append(deck_dict)
             return decks
 
 def clear_tables():
@@ -327,26 +343,3 @@ def update_card(card_id, user_id, front, back):
         conn.commit()
         return updated > 0
 
-def get_all_decks(user_id):
-    with psycopg2.connect(DATABASE_URL) as conn:
-        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-            cursor.execute(
-                "SELECT decks.*, courses.color AS course_color, "
-                "COUNT(cards.id) FILTER (WHERE cards.next_review_date <= CURRENT_DATE) AS due_count "
-                "FROM decks "
-                "LEFT JOIN cards ON cards.deck_id = decks.id "
-                "LEFT JOIN courses ON decks.course_id = courses.id "
-                "WHERE decks.user_id = %s "
-                "GROUP BY decks.id, courses.color "
-                "ORDER BY decks.name",
-                (user_id,)
-            )
-            all_rows = cursor.fetchall()
-            decks = []
-            for row in all_rows:
-                deck = Deck(row["name"], row["course_id"], row["created_on"], row["last_opened"], row["id"])
-                deck_dict = deck.__dict__
-                deck_dict["due_count"] = row["due_count"]
-                deck_dict["course_color"] = row["course_color"]  # None if no course
-                decks.append(deck_dict)
-            return decks

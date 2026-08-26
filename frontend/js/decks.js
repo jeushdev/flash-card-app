@@ -6,7 +6,6 @@ import {
   resumeModal, 
   resumeContinueBtn, 
   resumeRestartBtn, 
-  examToggle, 
   refreshIcons 
 } from "./ui.js";
 import { openCardArea } from "./review.js";
@@ -178,7 +177,12 @@ function renderDashboardGrid(grouped) {
       card.innerHTML = `
         <div class="flex items-start justify-between">
           <span class="text-sm font-medium text-neutral-200 group-hover:text-white leading-tight line-clamp-2">${deck.name}</span>
-          <span class="text-[10px] text-muted font-mono">${deck.due_count} due</span>
+          <div class="flex flex-col items-end gap-1 shrink-0">
+            <span class="text-[10px] text-muted font-mono">${deck.total_cards} cards</span>
+            <button class="sm2-review-btn text-[9px] font-mono px-1 py-0.5 rounded border border-border hover:border-neutral-500 hover:text-white text-muted transition-colors" title="Classic SM-2 Review">
+              ${deck.due_count} SM-2
+            </button>
+          </div>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-mono text-muted">Active Deck</span>
@@ -196,9 +200,9 @@ function renderDashboardGrid(grouped) {
         </div>
       `;
 
-      card.querySelector(".add-card-btn").addEventListener("click", (e) => {
-        e.stopPropagation();
-        openCardModal(deck.id, deck.name);
+      card.querySelector(".sm2-review-btn").addEventListener("click", (e) => {
+        e.stopPropagation(); // Prevents the main Exam Mode click
+        selectDeckForSM2(deck.id, deck.name);
       });
       card.querySelector(".edit-deck-btn").addEventListener("click", (e) => {
         e.stopPropagation();
@@ -233,21 +237,37 @@ function populateBulkImportDropdown(decks, courseMap) {
 }
 
 export async function selectDeck(deckId, deckName = "Flashcard Session") {
-  state.examMode = examToggle.checked;
+  // Force Exam Mode as the default
+  state.examMode = true; 
   state.currentDeckId = deckId;
   state.examSessionId = null;
   updateBreadcrumbs("study", deckName);
 
-  if (state.examMode) {
+  try {
     const statusRes = await authFetch(`/exam-sessions/${deckId}/status`);
     const statusData = await statusRes.json();
+    
     if (statusData.has_active_session) {
       resumeModal.classList.remove("hidden");
       return;
     }
     await startExamSession(deckId);
-  } else {
+  } catch (err) {
+    console.error("Failed to start exam session:", err);
+  }
+}
+
+// Dedicated function for the secondary SM-2 button
+export async function selectDeckForSM2(deckId, deckName = "Daily Review") {
+  state.examMode = false;
+  state.currentDeckId = deckId;
+  state.examSessionId = null;
+  updateBreadcrumbs("review", deckName);
+  
+  try {
     await enterNormalReview(deckId);
+  } catch (err) {
+    console.error("Failed to load SM-2 review:", err);
   }
 }
 

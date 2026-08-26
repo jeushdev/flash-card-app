@@ -29,7 +29,6 @@ export const ratingButtons = document.getElementById("rating-buttons");
 export const queueCounter = document.getElementById("queue-counter");
 export const exitBtn = document.getElementById("exit-btn");
 export const doneExitBtn = document.getElementById("done-exit-btn");
-export const examToggle = document.getElementById("exam-mode-toggle");
 
 export function refreshIcons() {
   if (window.lucide) {
