@@ -19,31 +19,44 @@ const bulkForm = document.getElementById("bulk-form");
 const deckCourseSelect = document.getElementById("deck-course");
 const cardModalTitle = document.getElementById("card-modal-title");
 
+const courseModalTitle = courseModal.querySelector("h3");
+const courseSubmitBtn = courseForm.querySelector("button[type=submit]");
+const deckModalTitle = deckModal.querySelector("h3");
+const deckSubmitBtn = deckForm.querySelector("button[type=submit]");
+
 let cardModalDeckId = null;
+let editingCourseId = null; // null = creating new course
+let editingDeckId = null;   // null = creating new deck
 
 export function initializeCreationListeners() {
-  // Course creation modal
-  newCourseBtn.addEventListener("click", () => courseModal.classList.remove("hidden"));
+  // ---- Course modal (create + edit) ----
+  newCourseBtn.addEventListener("click", () => openCourseModal(null));
   document.getElementById("course-cancel-btn").addEventListener("click", () => courseModal.classList.add("hidden"));
 
   courseForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = document.getElementById("course-name").value.trim();
-    await authFetch("/courses", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
-    });
+
+    if (editingCourseId) {
+      await authFetch(`/courses/${editingCourseId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+    } else {
+      await authFetch("/courses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+    }
     courseForm.reset();
     courseModal.classList.add("hidden");
     loadDecks();
   });
 
-  // Deck creation modal
-  newDeckBtn.addEventListener("click", async () => {
-    await populateCourseDropdown();
-    deckModal.classList.remove("hidden");
-  });
+  // ---- Deck modal (create + edit) ----
+  newDeckBtn.addEventListener("click", () => openDeckModal(null));
   document.getElementById("deck-cancel-btn").addEventListener("click", () => deckModal.classList.add("hidden"));
 
   deckForm.addEventListener("submit", async (e) => {
@@ -51,17 +64,26 @@ export function initializeCreationListeners() {
     const name = document.getElementById("deck-name").value.trim();
     const courseIdRaw = deckCourseSelect.value;
     const course_id = courseIdRaw ? parseInt(courseIdRaw) : null;
-    await authFetch("/decks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, course_id }),
-    });
+
+    if (editingDeckId) {
+      await authFetch(`/decks/${editingDeckId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, course_id }),
+      });
+    } else {
+      await authFetch("/decks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, course_id }),
+      });
+    }
     deckForm.reset();
     deckModal.classList.add("hidden");
     loadDecks();
   });
 
-  // Card creation modal
+  // ---- Card modal (create only, unchanged) ----
   document.getElementById("card-cancel-btn").addEventListener("click", () => cardModal.classList.add("hidden"));
 
   cardForm.addEventListener("submit", async (e) => {
@@ -76,7 +98,7 @@ export function initializeCreationListeners() {
     cardForm.reset();
   });
 
-  // Bulk import modal
+  // ---- Bulk import (unchanged) ----
   btnOpenBulkImport.addEventListener("click", () => bulkModal.classList.remove("hidden"));
   bulkCancelBtn.addEventListener("click", () => bulkModal.classList.add("hidden"));
 
@@ -112,10 +134,8 @@ export function initializeCreationListeners() {
     statusMsg.textContent = `Importing 0 / ${cards.length} cards...`;
     submitBtn.disabled = true;
 
-    // Chunked concurrent dispatch (batches of 5)
     const BATCH_SIZE = 5;
     let completed = 0;
-
     for (let i = 0; i < cards.length; i += BATCH_SIZE) {
       const batch = cards.slice(i, i + BATCH_SIZE);
       await Promise.all(
@@ -136,10 +156,11 @@ export function initializeCreationListeners() {
     bulkForm.reset();
     bulkModal.classList.add("hidden");
     alert(`Successfully imported ${cards.length} cards.`);
+    loadDecks(); // refresh due-counts after a bulk import
   });
 }
 
-async function populateCourseDropdown() {
+async function populateCourseDropdown(selectedCourseId = null) {
   const res = await authFetch("/courses");
   const courses = await res.json();
   deckCourseSelect.innerHTML = `<option value="">No course</option>`;
@@ -147,6 +168,7 @@ async function populateCourseDropdown() {
     const option = document.createElement("option");
     option.value = course.id;
     option.textContent = course.name;
+    if (selectedCourseId === course.id) option.selected = true;
     deckCourseSelect.appendChild(option);
   });
 }
@@ -155,4 +177,23 @@ export function openCardModal(deckId, deckName) {
   cardModalDeckId = deckId;
   cardModalTitle.textContent = `Add Card — ${deckName}`;
   cardModal.classList.remove("hidden");
+}
+
+// course: null for "create new", or { id, name } for "edit existing"
+export function openCourseModal(course) {
+  editingCourseId = course ? course.id : null;
+  courseModalTitle.textContent = course ? "Rename Course" : "New Course Collection";
+  courseSubmitBtn.textContent = course ? "Save Changes" : "Create Course";
+  document.getElementById("course-name").value = course ? course.name : "";
+  courseModal.classList.remove("hidden");
+}
+
+// deck: null for "create new", or a deck object for "edit existing"
+export async function openDeckModal(deck) {
+  editingDeckId = deck ? deck.id : null;
+  deckModalTitle.textContent = deck ? "Edit Deck" : "New Deck";
+  deckSubmitBtn.textContent = deck ? "Save Changes" : "Create Deck";
+  document.getElementById("deck-name").value = deck ? deck.name : "";
+  await populateCourseDropdown(deck ? deck.course_id : null);
+  deckModal.classList.remove("hidden");
 }
