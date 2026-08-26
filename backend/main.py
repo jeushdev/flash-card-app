@@ -9,6 +9,11 @@ import security as sec
 class RatingInput(BaseModel):
     rating: str
 
+class CardInput(BaseModel):
+    deck_id: int
+    front: str
+    back: str
+
 class DeckInput(BaseModel):
     name: str
     course_id: int | None = None
@@ -49,6 +54,15 @@ def get_due_cards(user_id: int = Depends(get_current_user_id)):
     for card in cards:
         due_cards.append(card.__dict__)
     return due_cards
+
+@app.post("/cards")
+def create_card(card_input: CardInput, user_id: int = Depends(get_current_user_id)):
+    deck = db.get_deck_by_id(card_input.deck_id, user_id)
+    if deck is None:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    new_card = models.Card(card_input.front, card_input.back, card_input.deck_id)
+    db.create_card(new_card)
+    return new_card.__dict__
 
 @app.get("/due-cards/{deck_id}")
 def get_due_cards_by_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):

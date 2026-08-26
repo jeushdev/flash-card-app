@@ -109,6 +109,15 @@ def create_deck(deck, user_id):
         conn.commit()
         return new_id
 
+def get_deck_by_id(deck_id, user_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute("SELECT * FROM decks WHERE id = %s AND user_id = %s", (deck_id, user_id))
+            row = cursor.fetchone()
+            if row is None:
+                return None
+            return Deck(row["name"], row["course_id"], row["created_on"], row["last_opened"], row["id"])
+
 def get_all_decks(user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
@@ -253,3 +262,4 @@ def get_session_by_id(session_id):
             if row is None:
                 return None
             return ExamSession(row["user_id"], row["deck_id"], row["status"], row["id"], row["started_on"], row["expires_on"])
+
