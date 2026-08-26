@@ -1,10 +1,16 @@
+import os
+from pathlib import Path
 from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
 import database as db
 import models
-from pydantic import BaseModel
 import sm2
-from fastapi.staticfiles import StaticFiles
 import security as sec
+
+# --- Pydantic Schemas ---
 
 class RatingInput(BaseModel):
     rating: str
@@ -37,7 +43,20 @@ class ExamRateInput(BaseModel):
     rating: str
 
 
-app = FastAPI()
+# --- App Initialization ---
+
+app = FastAPI(title="Spaced Repetition & Flashcard API")
+
+# Add CORS Middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# --- Auth Helper ---
 
 def get_current_user_id(authorization: str = Header(...)) -> int:
     if not authorization.startswith("Bearer "):
@@ -48,59 +67,15 @@ def get_current_user_id(authorization: str = Header(...)) -> int:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
     return user_id
 
-@app.get("/due-cards")
-def get_due_cards(user_id: int = Depends(get_current_user_id)):
-    cards = db.get_due_cards(user_id)
-    due_cards = []
-    for card in cards:
-        due_cards.append(card.__dict__)
-    return due_cards
 
-@app.post("/cards")
-def create_card(card_input: CardInput, user_id: int = Depends(get_current_user_id)):
-    deck = db.get_deck_by_id(card_input.deck_id, user_id)
-    if deck is None:
-        raise HTTPException(status_code=404, detail="Deck not found")
-    new_card = models.Card(card_input.front, card_input.back, card_input.deck_id)
-    db.create_card(new_card)
-    return new_card.__dict__
+# --- Health Check ---
 
-@app.get("/due-cards/{deck_id}")
-def get_due_cards_by_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):
-    cards = db.get_due_cards_by_deck(deck_id, user_id)
-    due_cards = []
-    for card in cards:
-        due_cards.append(card.__dict__)
-    return due_cards
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
 
-@app.get("/exam-cards/{deck_id}")
-def get_all_cards_by_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):
-    cards = db.get_all_cards_by_deck(deck_id, user_id)
-    all_cards = []
-    for card in cards:
-        all_cards.append(card.__dict__)
-    return all_cards
 
-@app.post("/cards/{card_id}/rate")
-def rate_card(card_id: int, rating_input: RatingInput, user_id: int = Depends(get_current_user_id)):
-    rating = rating_input.rating
-    card = db.get_card_by_id(card_id, user_id)
-    if card is None:
-        raise HTTPException(status_code=404, detail="Card not found")
-    updates = sm2.process_rating(card, rating)
-    db.update_card_review(card_id, updates)
-    return updates
-
-@app.get("/decks")
-def get_decks(user_id: int = Depends(get_current_user_id)):
-    decks = db.get_all_decks(user_id)
-    return decks
-
-@app.post("/decks")
-def create_deck(deck_input: DeckInput, user_id: int = Depends(get_current_user_id)):
-    new_deck = models.Deck(deck_input.name, deck_input.course_id)
-    db.create_deck(new_deck, user_id)
-    return new_deck.__dict__
+# --- Auth Routes ---
 
 @app.post("/signup")
 def signup(account_input: AccountInput):
@@ -117,19 +92,114 @@ def login(login_input: LoginInput):
     token = sec.create_access_token(account.id)
     return {"access_token": token, "token_type": "bearer"}
 
+
+# --- Decks ---
+
+@app.get("/decks")
+def get_decks(user_id: int = Depends(get_current_user_id)):
+    return db.get_all_decks(user_id)
+
+@app.post("/decks")
+def create_deck(deck_input: DeckInput, user_id: int = Depends(get_current_user_id)):
+    new_deck = models.Deck(deck_input.name, deck_input.course_id)
+    db.create_deck(new_deck, user_id)
+    return new_deck.__dict__
+
+@app.put("/decks/{deck_id}")
+def update_deck(deck_id: int, deck_input: DeckInput, user_id: int = Depends(get_current_user_id)):
+    success = db.update_deck(deck_id, user_id, deck_input.name, deck_input.course_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return {"updated": True}
+
+@app.delete("/decks/{deck_id}")
+def delete_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):
+    success = db.delete_deck(deck_id, user_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return {"deleted": True}
+
+
+# --- Courses ---
+
+@app.get("/courses")
+def get_courses(user_id: int = Depends(get_current_user_id)):
+    courses = db.get_all_courses(user_id)
+    return [course.__dict__ for course in courses]
+
 @app.post("/courses")
 def create_course(course_input: CourseInput, user_id: int = Depends(get_current_user_id)):
     new_course = models.Course(user_id, course_input.name, course_input.color)
     db.create_course(new_course)
     return new_course.__dict__
 
-@app.get("/courses")
-def get_courses(user_id: int = Depends(get_current_user_id)):
-    courses = db.get_all_courses(user_id)
-    all_courses = []
-    for course in courses:
-        all_courses.append(course.__dict__)
-    return all_courses
+@app.put("/courses/{course_id}")
+def update_course(course_id: int, course_input: CourseInput, user_id: int = Depends(get_current_user_id)):
+    success = db.update_course(course_id, user_id, course_input.name, course_input.color)
+    if not success:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return {"updated": True}
+
+@app.delete("/courses/{course_id}")
+def delete_course(course_id: int, user_id: int = Depends(get_current_user_id)):
+    success = db.delete_course(course_id, user_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return {"deleted": True}
+
+
+# --- Cards & Spaced Repetition (SM-2) ---
+
+@app.get("/due-cards")
+def get_due_cards(user_id: int = Depends(get_current_user_id)):
+    cards = db.get_due_cards(user_id)
+    return [card.__dict__ for card in cards]
+
+@app.get("/due-cards/{deck_id}")
+def get_due_cards_by_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):
+    cards = db.get_due_cards_by_deck(deck_id, user_id)
+    return [card.__dict__ for card in cards]
+
+@app.get("/exam-cards/{deck_id}")
+def get_all_cards_by_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):
+    cards = db.get_all_cards_by_deck(deck_id, user_id)
+    return [card.__dict__ for card in cards]
+
+@app.post("/cards")
+def create_card(card_input: CardInput, user_id: int = Depends(get_current_user_id)):
+    deck = db.get_deck_by_id(card_input.deck_id, user_id)
+    if deck is None:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    new_card = models.Card(card_input.front, card_input.back, card_input.deck_id)
+    db.create_card(new_card)
+    return new_card.__dict__
+
+@app.post("/cards/{card_id}/rate")
+def rate_card(card_id: int, rating_input: RatingInput, user_id: int = Depends(get_current_user_id)):
+    rating = rating_input.rating
+    card = db.get_card_by_id(card_id, user_id)
+    if card is None:
+        raise HTTPException(status_code=404, detail="Card not found")
+    updates = sm2.process_rating(card, rating)
+    db.update_card_review(card_id, updates)
+    return updates
+
+@app.put("/cards/{card_id}")
+def update_card(card_id: int, card_input: CardInput, user_id: int = Depends(get_current_user_id)):
+    success = db.update_card(card_id, user_id, card_input.front, card_input.back)
+    if not success:
+        raise HTTPException(status_code=404, detail="Card not found")
+    return {"updated": True}
+
+@app.delete("/cards/{card_id}")
+def delete_card(card_id: int, user_id: int = Depends(get_current_user_id)):
+    success = db.delete_card(card_id, user_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Card not found")
+    return {"deleted": True}
+
+
+# --- Exam Sessions ---
 
 @app.get("/exam-sessions/{deck_id}/status")
 def exam_session_status(deck_id: int, user_id: int = Depends(get_current_user_id)):
@@ -164,51 +234,12 @@ def rate_exam_card(session_id: int, rate_input: ExamRateInput, user_id: int = De
     remaining = db.advance_card(session_id, rate_input.card_id, mastered)
     return {"remaining": remaining}
 
-@app.delete("/decks/{deck_id}")
-def delete_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):
-    success = db.delete_deck(deck_id, user_id)
-    if not success:
-        raise HTTPException(status_code=404, detail="Deck not found")
-    return {"deleted": True}
 
-@app.delete("/courses/{course_id}")
-def delete_course(course_id: int, user_id: int = Depends(get_current_user_id)):
-    success = db.delete_course(course_id, user_id)
-    if not success:
-        raise HTTPException(status_code=404, detail="Course not found")
-    return {"deleted": True}
+# --- Static Files (Frontend Mount) ---
 
-@app.delete("/cards/{card_id}")
-def delete_card(card_id: int, user_id: int = Depends(get_current_user_id)):
-    success = db.delete_card(card_id, user_id)
-    if not success:
-        raise HTTPException(status_code=404, detail="Card not found")
-    return {"deleted": True}
+FRONTEND_PATH = Path(__file__).resolve().parent / "frontend"
+if not FRONTEND_PATH.exists():
+    FRONTEND_PATH = Path(__file__).resolve().parent.parent / "frontend"
 
-@app.put("/decks/{deck_id}")
-def update_deck(deck_id: int, deck_input: DeckInput, user_id: int = Depends(get_current_user_id)):
-    success = db.update_deck(deck_id, user_id, deck_input.name, deck_input.course_id)
-    if not success:
-        raise HTTPException(status_code=404, detail="Deck not found")
-    return {"updated": True}
-
-@app.put("/courses/{course_id}")
-def update_course(course_id: int, course_input: CourseInput, user_id: int = Depends(get_current_user_id)):
-    success = db.update_course(course_id, user_id, course_input.name, course_input.color)
-    if not success:
-        raise HTTPException(status_code=404, detail="Course not found")
-    return {"updated": True}
-
-@app.put("/cards/{card_id}")
-def update_card(card_id: int, card_input: CardInput, user_id: int = Depends(get_current_user_id)):
-    success = db.update_card(card_id, user_id, card_input.front, card_input.back)
-    if not success:
-        raise HTTPException(status_code=404, detail="Card not found")
-    return {"updated": True}
-
-@app.get("/decks")
-def get_decks(user_id: int = Depends(get_current_user_id)):
-    decks = db.get_all_decks(user_id)
-    return decks
-
-app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")
+if FRONTEND_PATH.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_PATH), html=True), name="frontend")
