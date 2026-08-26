@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 class Card:
     def __init__(self, front, back, deck_id = 0, rating = "Unfamilliar", repetitions = 0, ease_factor = 2.5, interval_days = 0, last_reviewed = None, next_review_date = None, id = None ):
@@ -36,4 +36,19 @@ class Course:
         self.name = name
         self.id = id
         self.created_on = created_on if created_on else date.today().isoformat()
-        
+
+class ExamSession:
+    def __init__(self, user_id, deck_id, status, id=None, started_on=None, expires_on=None):
+        self.user_id = user_id
+        self.deck_id = deck_id
+        self.status = status
+        self.id = id
+        self.started_on = started_on if started_on else date.today().isoformat()
+        self.expires_on = expires_on if expires_on else (date.today() + timedelta(hours=24)).isoformat()
+
+class ExamSessionCard:
+    def __init__(self, session_id, card_id, position, id=None):
+        self.session_id = session_id
+        self.card_id = card_id
+        self.position = position
+        self.id = id

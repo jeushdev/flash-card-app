@@ -1,5 +1,5 @@
-from models import Deck, Card, User, Course
-from datetime import date
+from models import Deck, Card, User, Course, ExamSession, ExamSessionCard
+from datetime import date, datetime, timedelta
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
@@ -164,3 +164,92 @@ def get_all_courses(user_id):
             for row in all_rows:
                 courses.append(Course(row["user_id"], row["name"], row["id"], row["created_on"]))
             return courses
+
+def get_active_session(deck_id, user_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(
+                "SELECT * FROM examsessions WHERE deck_id = %s AND user_id = %s AND status = 'active'",
+                (deck_id, user_id)
+            )
+            row = cursor.fetchone()
+            if row is None:
+                return None
+            return ExamSession(row["user_id"], row["deck_id"], row["status"], row["id"], row["started_on"], row["expires_on"])
+
+def create_session(deck_id, user_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO examsessions (user_id, deck_id, status, started_on, expires_on) "
+                "VALUES (%s, %s, 'active', %s, %s) RETURNING id",
+                (user_id, deck_id, date.today().isoformat(), (datetime.now() + timedelta(hours=24)).isoformat())
+            )
+            new_id = cursor.fetchone()[0]
+        conn.commit()
+        return new_id
+
+def set_session_status(session_id, status):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("UPDATE examsessions SET status = %s WHERE id = %s", (status, session_id))
+        conn.commit()
+
+def add_cards_to_session(session_id, card_ids):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            for position, card_id in enumerate(card_ids):
+                cursor.execute(
+                    "INSERT INTO examsessioncards (session_id, card_id, position) VALUES (%s, %s, %s)",
+                    (session_id, card_id, position)
+                )
+        conn.commit()
+
+def get_session_queue(session_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(
+                "SELECT examsessioncards.id AS esc_id, examsessioncards.position, cards.* "
+                "FROM examsessioncards "
+                "JOIN cards ON examsessioncards.card_id = cards.id "
+                "WHERE examsessioncards.session_id = %s "
+                "ORDER BY examsessioncards.position ASC",
+                (session_id,)
+            )
+            return cursor.fetchall()
+
+def advance_card(session_id, card_id, mastered):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            if mastered:
+                cursor.execute(
+                    "DELETE FROM examsessioncards WHERE session_id = %s AND card_id = %s",
+                    (session_id, card_id)
+                )
+            else:
+                cursor.execute(
+                    "SELECT COALESCE(MAX(position), 0) + 1 FROM examsessioncards WHERE session_id = %s",
+                    (session_id,)
+                )
+                new_position = cursor.fetchone()[0]
+                cursor.execute(
+                    "UPDATE examsessioncards SET position = %s WHERE session_id = %s AND card_id = %s",
+                    (new_position, session_id, card_id)
+                )
+            cursor.execute(
+                "SELECT COUNT(*) FROM examsessioncards WHERE session_id = %s", (session_id,)
+            )
+            remaining = cursor.fetchone()[0]
+        conn.commit()
+        if remaining == 0:
+            set_session_status(session_id, "completed")
+        return remaining
+
+def get_session_by_id(session_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute("SELECT * FROM examsessions WHERE id = %s", (session_id,))
+            row = cursor.fetchone()
+            if row is None:
+                return None
+            return ExamSession(row["user_id"], row["deck_id"], row["status"], row["id"], row["started_on"], row["expires_on"])

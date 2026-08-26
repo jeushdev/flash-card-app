@@ -26,6 +26,10 @@ class LoginInput(BaseModel):
 class CourseInput(BaseModel):
     name: str
 
+class ExamRateInput(BaseModel):
+    card_id: int
+    rating: str
+
 
 app = FastAPI()
 
@@ -115,5 +119,37 @@ def get_courses(user_id: int = Depends(get_current_user_id)):
         all_courses.append(course.__dict__)
     return all_courses
 
+@app.get("/exam-sessions/{deck_id}/status")
+def exam_session_status(deck_id: int, user_id: int = Depends(get_current_user_id)):
+    session = db.get_active_session(deck_id, user_id)
+    return {"has_active_session": session is not None}
+
+@app.post("/exam-sessions/{deck_id}/start")
+def start_exam_session(deck_id: int, user_id: int = Depends(get_current_user_id)):
+    existing = db.get_active_session(deck_id, user_id)
+    if existing is not None:
+        db.set_session_status(existing.id, "abandoned")
+    new_session_id = db.create_session(deck_id, user_id)
+    cards = db.get_all_cards_by_deck(deck_id, user_id)
+    card_ids = [card.id for card in cards]
+    db.add_cards_to_session(new_session_id, card_ids)
+    return {"session_id": new_session_id, "cards": [card.__dict__ for card in cards]}
+
+@app.post("/exam-sessions/{deck_id}/resume")
+def resume_exam_session(deck_id: int, user_id: int = Depends(get_current_user_id)):
+    session = db.get_active_session(deck_id, user_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="No active session for this deck")
+    queue = db.get_session_queue(session.id)
+    return {"session_id": session.id, "cards": [dict(row) for row in queue]}
+
+@app.post("/exam-sessions/{session_id}/rate")
+def rate_exam_card(session_id: int, rate_input: ExamRateInput, user_id: int = Depends(get_current_user_id)):
+    session = db.get_session_by_id(session_id)
+    if session is None or session.user_id != user_id:
+        raise HTTPException(status_code=404, detail="Session not found")
+    mastered = rate_input.rating == "Mastered"
+    remaining = db.advance_card(session_id, rate_input.card_id, mastered)
+    return {"remaining": remaining}
 
 app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")
