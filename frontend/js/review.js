@@ -1,6 +1,33 @@
 import { authFetch } from "./api.js";
 import { state } from "./state.js";
-import { deckPicker, cardArea, doneView, cardViewport, cardInner, frontText, backText, ratingButtons, queueCounter, exitBtn, doneExitBtn, refreshIcons } from "./ui.js";
+import { 
+  deckPicker, 
+  cardArea, 
+  doneView, 
+  cardViewport, 
+  cardInner, 
+  frontText, 
+  backText, 
+  ratingButtons, 
+  queueCounter, 
+  exitBtn, 
+  doneExitBtn, 
+  refreshIcons 
+} from "./ui.js";
+import { updateBreadcrumbs } from "./ui.js";
+
+export function returnToDashboard() {
+  cardArea.classList.add("hidden");
+  doneView.classList.add("hidden");
+  deckPicker.classList.remove("hidden");
+  
+  // Reset the breadcrumb text back to Dashboard
+  updateBreadcrumbs("dashboard");
+  refreshIcons();
+}
+
+exitBtn.addEventListener("click", returnToDashboard);
+doneExitBtn.addEventListener("click", returnToDashboard);
 
 export function openCardArea() {
   deckPicker.classList.add("hidden");
@@ -96,13 +123,6 @@ window.addEventListener("keydown", (e) => {
     }
   }
 });
-
-export function returnToDashboard() {
-  cardArea.classList.add("hidden");
-  doneView.classList.add("hidden");
-  deckPicker.classList.remove("hidden");
-  refreshIcons();
-}
 
 exitBtn.addEventListener("click", returnToDashboard);
 doneExitBtn.addEventListener("click", returnToDashboard);

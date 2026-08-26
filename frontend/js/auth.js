@@ -1,21 +1,21 @@
 import { setToken, clearToken } from "./api.js";
-import { authView, showLoginBtn, showSignupBtn, loginForm, signupForm, loginError, signupError, logoutBtn } from "./ui.js";
+import { showLoginBtn, showSignupBtn, loginForm, signupForm, loginError, signupError, logoutBtn } from "./ui.js";
 import { enterApp, showAuthView } from "./main.js";
 
 showLoginBtn.addEventListener("click", () => {
   showLoginBtn.classList.add("bg-neutral-800", "text-neutral-100");
-  showLoginBtn.classList.remove("text-notion-muted");
+  showLoginBtn.classList.remove("text-muted");
   showSignupBtn.classList.remove("bg-neutral-800", "text-neutral-100");
-  showSignupBtn.classList.add("text-notion-muted");
+  showSignupBtn.classList.add("text-muted");
   loginForm.classList.remove("hidden");
   signupForm.classList.add("hidden");
 });
 
 showSignupBtn.addEventListener("click", () => {
   showSignupBtn.classList.add("bg-neutral-800", "text-neutral-100");
-  showSignupBtn.classList.remove("text-notion-muted");
+  showSignupBtn.classList.remove("text-muted");
   showLoginBtn.classList.remove("bg-neutral-800", "text-neutral-100");
-  showLoginBtn.classList.add("text-notion-muted");
+  showLoginBtn.classList.add("text-muted");
   signupForm.classList.remove("hidden");
   loginForm.classList.add("hidden");
 });

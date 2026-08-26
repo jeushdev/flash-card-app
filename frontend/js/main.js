@@ -1,27 +1,48 @@
 import { getToken } from "./api.js";
-import { authView, deckPicker, cardArea, doneView, userGreeting, logoutBtn } from "./ui.js";
+import { authView, appWorkspace, activeContextLabel, refreshIcons } from "./ui.js";
 import { loadDecks } from "./decks.js";
+import { initializeCreationListeners } from "./creation.js";
 import "./auth.js";
 import "./review.js";
-import "./creation.js";
+import { breadcrumbWorkspaceBtn } from "./ui.js";
+import { returnToDashboard } from "./review.js";
+
+// Allow clicking "Workspace" to exit active card study session
+if (breadcrumbWorkspaceBtn) {
+  breadcrumbWorkspaceBtn.addEventListener("click", () => {
+    const isStudying = !document.getElementById("card-area").classList.contains("hidden");
+    const isDone = !document.getElementById("done-view").classList.contains("hidden");
+
+    if (isStudying || isDone) {
+      returnToDashboard();
+    }
+  });
+}
 
 export function showAuthView() {
   authView.classList.remove("hidden");
-  deckPicker.classList.add("hidden");
-  cardArea.classList.add("hidden");
-  doneView.classList.add("hidden");
-  userGreeting.classList.add("hidden");
-  logoutBtn.classList.add("hidden");
+  appWorkspace.classList.add("hidden");
+  refreshIcons();
 }
 
 export function enterApp() {
   authView.classList.add("hidden");
-  deckPicker.classList.remove("hidden");
-  logoutBtn.classList.remove("hidden");
+  appWorkspace.classList.remove("hidden");
+  activeContextLabel.textContent = "Dashboard";
   loadDecks();
+  refreshIcons();
 }
 
 window.addEventListener("session-expired", showAuthView);
+
+// Initialize Module Listeners
+initializeCreationListeners();
+
+// Collapsible Sidebar Toggle
+const sidebar = document.getElementById("app-sidebar");
+document.getElementById("sidebar-toggle-btn").addEventListener("click", () => {
+  sidebar.classList.toggle("-ml-64");
+});
 
 if (getToken()) {
   enterApp();
