@@ -23,6 +23,9 @@ class LoginInput(BaseModel):
     email: str
     password: str
 
+class CourseInput(BaseModel):
+    name: str
+
 
 app = FastAPI()
 
@@ -97,6 +100,20 @@ def login(login_input: LoginInput):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     token = sec.create_access_token(account.id)
     return {"access_token": token, "token_type": "bearer"}
+
+@app.post("/courses")
+def create_course(course_input: CourseInput, user_id: int = Depends(get_current_user_id)):
+    new_course = models.Course(user_id, course_input.name)
+    new_id = db.create_course(new_course)
+    return new_course.__dict__
+
+@app.get("/courses")
+def get_courses(user_id: int = Depends(get_current_user_id)):
+    courses = db.get_all_courses(user_id)
+    all_courses = []
+    for course in courses:
+        all_courses.append(course.__dict__)
+    return all_courses
 
 
 app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")

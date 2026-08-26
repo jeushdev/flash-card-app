@@ -1,4 +1,4 @@
-from models import Deck, Card, User
+from models import Deck, Card, User, Course
 from datetime import date
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -143,3 +143,22 @@ def get_user_by_email(email):
             if row is None:
                 return None
             return User(row["email"], row["username"], row["name"], row["password_hash"], row["id"], row["created_on"])
+
+def create_course(course):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+
+            cursor.execute("INSERT INTO courses (user_id, name, created_on) VALUES (%s, %s, %s) RETURNING id", (course.user_id, course.name, course.created_on))
+            new_id = cursor.fetchone()[0]
+        conn.commit()
+        return new_id 
+
+def get_all_courses(user_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute("SELECT * FROM courses WHERE user_id = %s", (user_id,))
+            all_rows = cursor.fetchall()
+            courses = []
+            for row in all_rows:
+                courses.append(Course(row["user_id"], row["name"], row["id"], row["created_on"]))
+            return courses
