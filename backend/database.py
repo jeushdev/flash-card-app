@@ -124,6 +124,8 @@ def clear_tables():
         with conn.cursor() as cursor:
             cursor.execute("DELETE FROM cards")
             cursor.execute("DELETE FROM decks")
+            cursor.execute("DELETE FROM courses")
+            cursor.execute("DELETE FROM users")
         conn.commit()
 
 def create_user(user):
