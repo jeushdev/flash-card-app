@@ -102,8 +102,8 @@ def create_deck(deck, user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                "INSERT INTO decks (user_id, name, created_on, last_opened) VALUES (%s, %s, %s, %s) RETURNING id",
-                (user_id, deck.name, deck.created_on, deck.last_opened)
+                "INSERT INTO decks (user_id, name, course_id, created_on, last_opened) VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                (user_id, deck.name, deck.course_id, deck.created_on, deck.last_opened)
             )
             new_id = cursor.fetchone()[0]
         conn.commit()
@@ -116,7 +116,7 @@ def get_all_decks(user_id):
             all_rows = cursor.fetchall()
             decks = []
             for row in all_rows:
-                decks.append(Deck(row["name"], row["created_on"], row["last_opened"], row["id"]))
+                decks.append(Deck(row["name"], row["course_id"], row["created_on"], row["last_opened"], row["id"]))
             return decks
 
 def clear_tables():

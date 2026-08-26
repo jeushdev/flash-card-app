@@ -11,7 +11,7 @@ class RatingInput(BaseModel):
 
 class DeckInput(BaseModel):
     name: str
-    course: str
+    course_id: int | None = None
 
 class AccountInput(BaseModel):
     email: str
@@ -82,7 +82,7 @@ def get_decks(user_id: int = Depends(get_current_user_id)):
 
 @app.post("/decks")
 def create_deck(deck_input: DeckInput, user_id: int = Depends(get_current_user_id)):
-    new_deck = models.Deck(deck_input.name)
+    new_deck = models.Deck(deck_input.name, deck_input.course_id)
     db.create_deck(new_deck, user_id)
     return new_deck.__dict__
 

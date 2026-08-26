@@ -14,8 +14,9 @@ class Card:
         self.id = id
         
 class Deck:
-    def __init__(self, name, created_on = None, last_opened = None, id = None):
+    def __init__(self, name, course_id = None, created_on = None, last_opened = None, id = None):
         self.name = name
+        self.course_id = course_id
         self.created_on = created_on if created_on else date.today().isoformat()
         self.last_opened = last_opened 
         self.id = id
