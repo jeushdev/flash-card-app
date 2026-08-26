@@ -166,4 +166,46 @@ def rate_exam_card(session_id: int, rate_input: ExamRateInput, user_id: int = De
     remaining = db.advance_card(session_id, rate_input.card_id, mastered)
     return {"remaining": remaining}
 
+@app.delete("/decks/{deck_id}")
+def delete_deck(deck_id: int, user_id: int = Depends(get_current_user_id)):
+    success = db.delete_deck(deck_id, user_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return {"deleted": True}
+
+@app.delete("/courses/{course_id}")
+def delete_course(course_id: int, user_id: int = Depends(get_current_user_id)):
+    success = db.delete_course(course_id, user_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return {"deleted": True}
+
+@app.delete("/cards/{card_id}")
+def delete_card(card_id: int, user_id: int = Depends(get_current_user_id)):
+    success = db.delete_card(card_id, user_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Card not found")
+    return {"deleted": True}
+
+@app.put("/decks/{deck_id}")
+def update_deck(deck_id: int, deck_input: DeckInput, user_id: int = Depends(get_current_user_id)):
+    success = db.update_deck(deck_id, user_id, deck_input.name, deck_input.course_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    return {"updated": True}
+
+@app.put("/courses/{course_id}")
+def update_course(course_id: int, course_input: CourseInput, user_id: int = Depends(get_current_user_id)):
+    success = db.update_course(course_id, user_id, course_input.name)
+    if not success:
+        raise HTTPException(status_code=404, detail="Course not found")
+    return {"updated": True}
+
+@app.put("/cards/{card_id}")
+def update_card(card_id: int, card_input: CardInput, user_id: int = Depends(get_current_user_id)):
+    success = db.update_card(card_id, user_id, card_input.front, card_input.back)
+    if not success:
+        raise HTTPException(status_code=404, detail="Card not found")
+    return {"updated": True}
+
 app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")

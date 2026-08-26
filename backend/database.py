@@ -263,3 +263,64 @@ def get_session_by_id(session_id):
                 return None
             return ExamSession(row["user_id"], row["deck_id"], row["status"], row["id"], row["started_on"], row["expires_on"])
 
+def delete_deck(deck_id, user_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("DELETE FROM decks WHERE id = %s AND user_id = %s", (deck_id, user_id))
+            deleted = cursor.rowcount
+        conn.commit()
+        return deleted > 0
+
+def delete_course(course_id, user_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("DELETE FROM courses WHERE id = %s AND user_id = %s", (course_id, user_id))
+            deleted = cursor.rowcount
+        conn.commit()
+        return deleted > 0
+
+def delete_card(card_id, user_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "DELETE FROM cards USING decks "
+                "WHERE cards.id = %s AND cards.deck_id = decks.id AND decks.user_id = %s",
+                (card_id, user_id)
+            )
+            deleted = cursor.rowcount
+        conn.commit()
+        return deleted > 0
+
+def update_deck(deck_id, user_id, name, course_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE decks SET name = %s, course_id = %s WHERE id = %s AND user_id = %s",
+                (name, course_id, deck_id, user_id)
+            )
+            updated = cursor.rowcount
+        conn.commit()
+        return updated > 0
+
+def update_course(course_id, user_id, name):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE courses SET name = %s WHERE id = %s AND user_id = %s",
+                (name, course_id, user_id)
+            )
+            updated = cursor.rowcount
+        conn.commit()
+        return updated > 0
+
+def update_card(card_id, user_id, front, back):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE cards SET front = %s, back = %s FROM decks "
+                "WHERE cards.id = %s AND cards.deck_id = decks.id AND decks.user_id = %s",
+                (front, back, card_id, user_id)
+            )
+            updated = cursor.rowcount
+        conn.commit()
+        return updated > 0
