@@ -93,10 +93,7 @@ def rate_card(card_id: int, rating_input: RatingInput, user_id: int = Depends(ge
 @app.get("/decks")
 def get_decks(user_id: int = Depends(get_current_user_id)):
     decks = db.get_all_decks(user_id)
-    all_decks = []
-    for deck in decks:
-        all_decks.append(deck.__dict__)
-    return all_decks
+    return decks
 
 @app.post("/decks")
 def create_deck(deck_input: DeckInput, user_id: int = Depends(get_current_user_id)):
@@ -207,5 +204,10 @@ def update_card(card_id: int, card_input: CardInput, user_id: int = Depends(get_
     if not success:
         raise HTTPException(status_code=404, detail="Card not found")
     return {"updated": True}
+
+@app.get("/decks")
+def get_decks(user_id: int = Depends(get_current_user_id)):
+    decks = db.get_all_decks(user_id)
+    return decks
 
 app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")

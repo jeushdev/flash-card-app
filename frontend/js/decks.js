@@ -111,6 +111,7 @@ function renderDashboardGrid(grouped) {
       card.innerHTML = `
         <div class="flex items-start justify-between">
           <span class="text-sm font-medium text-neutral-200 group-hover:text-white leading-tight line-clamp-2">${deck.name}</span>
+          <span class="text-[10px] text-muted font-mono">${deck.due_count} due</span>
           <div class="flex items-center gap-1.5 shrink-0 ml-2">
             <span class="add-card-btn p-1 rounded hover:bg-neutral-700 text-neutral-500 hover:text-neutral-200" title="Add flashcard">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>

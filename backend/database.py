@@ -324,3 +324,24 @@ def update_card(card_id, user_id, front, back):
             updated = cursor.rowcount
         conn.commit()
         return updated > 0
+
+def get_all_decks(user_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(
+                "SELECT decks.*, COUNT(cards.id) FILTER (WHERE cards.next_review_date <= CURRENT_DATE) AS due_count "
+                "FROM decks "
+                "LEFT JOIN cards ON cards.deck_id = decks.id "
+                "WHERE decks.user_id = %s "
+                "GROUP BY decks.id "
+                "ORDER BY decks.name",
+                (user_id,)
+            )
+            all_rows = cursor.fetchall()
+            decks = []
+            for row in all_rows:
+                deck = Deck(row["name"], row["course_id"], row["created_on"], row["last_opened"], row["id"])
+                deck_dict = deck.__dict__
+                deck_dict["due_count"] = row["due_count"]
+                decks.append(deck_dict)
+            return decks
