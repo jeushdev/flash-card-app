@@ -158,11 +158,13 @@ def get_user_by_email(email):
 def create_course(course):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor() as cursor:
-
-            cursor.execute("INSERT INTO courses (user_id, name, created_on) VALUES (%s, %s, %s) RETURNING id", (course.user_id, course.name, course.created_on))
+            cursor.execute(
+                "INSERT INTO courses (user_id, name, color, created_on) VALUES (%s, %s, %s, %s) RETURNING id",
+                (course.user_id, course.name, course.color, course.created_on)
+            )
             new_id = cursor.fetchone()[0]
         conn.commit()
-        return new_id 
+        return new_id
 
 def get_all_courses(user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
@@ -171,7 +173,7 @@ def get_all_courses(user_id):
             all_rows = cursor.fetchall()
             courses = []
             for row in all_rows:
-                courses.append(Course(row["user_id"], row["name"], row["id"], row["created_on"]))
+                courses.append(Course(row["user_id"], row["name"], row["color"], row["id"], row["created_on"]))
             return courses
 
 def get_active_session(deck_id, user_id):
@@ -302,12 +304,12 @@ def update_deck(deck_id, user_id, name, course_id):
         conn.commit()
         return updated > 0
 
-def update_course(course_id, user_id, name):
+def update_course(course_id, user_id, name, color):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                "UPDATE courses SET name = %s WHERE id = %s AND user_id = %s",
-                (name, course_id, user_id)
+                "UPDATE courses SET name = %s, color = %s WHERE id = %s AND user_id = %s",
+                (name, color, course_id, user_id)
             )
             updated = cursor.rowcount
         conn.commit()
@@ -329,11 +331,13 @@ def get_all_decks(user_id):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute(
-                "SELECT decks.*, COUNT(cards.id) FILTER (WHERE cards.next_review_date <= CURRENT_DATE) AS due_count "
+                "SELECT decks.*, courses.color AS course_color, "
+                "COUNT(cards.id) FILTER (WHERE cards.next_review_date <= CURRENT_DATE) AS due_count "
                 "FROM decks "
                 "LEFT JOIN cards ON cards.deck_id = decks.id "
+                "LEFT JOIN courses ON decks.course_id = courses.id "
                 "WHERE decks.user_id = %s "
-                "GROUP BY decks.id "
+                "GROUP BY decks.id, courses.color "
                 "ORDER BY decks.name",
                 (user_id,)
             )
@@ -343,5 +347,6 @@ def get_all_decks(user_id):
                 deck = Deck(row["name"], row["course_id"], row["created_on"], row["last_opened"], row["id"])
                 deck_dict = deck.__dict__
                 deck_dict["due_count"] = row["due_count"]
+                deck_dict["course_color"] = row["course_color"]  # None if no course
                 decks.append(deck_dict)
             return decks

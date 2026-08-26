@@ -12,6 +12,8 @@ import {
 import { openCardArea } from "./review.js";
 import { openCardModal, openDeckModal, openCourseModal } from "./creation.js";
 import { updateBreadcrumbs } from "./ui.js";
+import { getBorderClass, getDotClass } from "./colors.js";
+
 
 export async function loadDecks() {
   try {
@@ -32,6 +34,7 @@ export async function loadDecks() {
       grouped[course.id] = {
         courseId: course.id,
         courseName: course.name,
+        courseColor: course.color || "gray",
         decks: [],
       };
     });
@@ -43,6 +46,7 @@ export async function loadDecks() {
         grouped[key] = {
           courseId: deck.course_id, // null for unassigned
           courseName: deck.course_id ? (courseMap[deck.course_id] || "Unknown Course") : "Unassigned Decks",
+          courseColor: deck.course_color || "gray",
           decks: [],
         };
       }
@@ -73,7 +77,7 @@ function renderSidebarTree(grouped) {
     header.className = "flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-neutral-400 cursor-pointer";
     header.innerHTML = `
       <i data-lucide="chevron-down" class="w-3 h-3 text-neutral-500 transition-transform toggle-chevron"></i>
-      <i data-lucide="book" class="w-3 h-3 text-neutral-500"></i>
+      <span class="w-1.5 h-1.5 rounded-full ${getDotClass(group.courseColor)} shrink-0"></span>
       <span class="truncate">${group.courseName}</span>
     `;
     wrapper.appendChild(header);
@@ -134,7 +138,7 @@ function renderDashboardGrid(grouped) {
     section.innerHTML = `
       <div class="flex items-center gap-2 border-b border-border pb-2 cursor-pointer toggle-section-header">
         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted transition-transform toggle-chevron"></i>
-        <i data-lucide="folder" class="w-4 h-4 text-neutral-400"></i>
+        <span class="w-2 h-2 rounded-full ${getDotClass(group.courseColor)} shrink-0"></span>
         <h2 class="text-sm font-semibold text-neutral-200 tracking-tight">${group.courseName}</h2>
         <span class="text-[10px] font-mono px-2 py-0.5 bg-card border border-border rounded text-muted">${group.decks.length} deck${group.decks.length !== 1 ? 's' : ''}</span>
         ${courseActions}
@@ -156,7 +160,7 @@ function renderDashboardGrid(grouped) {
     if (group.courseId) {
       section.querySelector(".edit-course-btn").addEventListener("click", (e) => {
         e.stopPropagation();
-        openCourseModal({ id: group.courseId, name: group.courseName });
+        openCourseModal({ id: group.courseId, name: group.courseName, color: group.courseColor });
       });
       section.querySelector(".delete-course-btn").addEventListener("click", async (e) => {
         e.stopPropagation();
@@ -170,7 +174,7 @@ function renderDashboardGrid(grouped) {
 
     group.decks.forEach((deck) => {
       const card = document.createElement("div");
-      card.className = "p-4 bg-card border border-border rounded-xl hover:border-neutral-500 hover:bg-hover transition-all cursor-pointer flex flex-col justify-between group h-28";
+      card.className = `p-4 bg-card border border-border border-l-4 ${getBorderClass(deck.course_color)} rounded-xl hover:border-neutral-500 hover:bg-hover transition-all cursor-pointer flex flex-col justify-between group h-28`;
       card.innerHTML = `
         <div class="flex items-start justify-between">
           <span class="text-sm font-medium text-neutral-200 group-hover:text-white leading-tight line-clamp-2">${deck.name}</span>

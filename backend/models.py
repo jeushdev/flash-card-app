@@ -31,9 +31,10 @@ class User:
         self.created_on = created_on if created_on else date.today().isoformat()
 
 class Course:
-    def __init__(self, user_id, name, id=None, created_on=None ):
+    def __init__(self, user_id, name, color="gray", id=None, created_on=None):
         self.user_id = user_id
         self.name = name
+        self.color = color
         self.id = id
         self.created_on = created_on if created_on else date.today().isoformat()
 

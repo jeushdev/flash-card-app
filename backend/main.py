@@ -30,6 +30,7 @@ class LoginInput(BaseModel):
 
 class CourseInput(BaseModel):
     name: str
+    color: str = "gray"
 
 class ExamRateInput(BaseModel):
     card_id: int
@@ -118,8 +119,8 @@ def login(login_input: LoginInput):
 
 @app.post("/courses")
 def create_course(course_input: CourseInput, user_id: int = Depends(get_current_user_id)):
-    new_course = models.Course(user_id, course_input.name)
-    new_id = db.create_course(new_course)
+    new_course = models.Course(user_id, course_input.name, course_input.color)
+    db.create_course(new_course)
     return new_course.__dict__
 
 @app.get("/courses")
@@ -193,7 +194,7 @@ def update_deck(deck_id: int, deck_input: DeckInput, user_id: int = Depends(get_
 
 @app.put("/courses/{course_id}")
 def update_course(course_id: int, course_input: CourseInput, user_id: int = Depends(get_current_user_id)):
-    success = db.update_course(course_id, user_id, course_input.name)
+    success = db.update_course(course_id, user_id, course_input.name, course_input.color)
     if not success:
         raise HTTPException(status_code=404, detail="Course not found")
     return {"updated": True}

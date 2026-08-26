@@ -1,5 +1,9 @@
 import { authFetch } from "./api.js";
 import { loadDecks } from "./decks.js";
+import { COURSE_COLORS } from "./colors.js";
+
+const colorPicker = document.getElementById("course-color-picker");
+let selectedColor = "gray";
 
 const newCourseBtn = document.getElementById("new-course-btn");
 const newDeckBtn = document.getElementById("new-deck-btn");
@@ -28,6 +32,23 @@ let cardModalDeckId = null;
 let editingCourseId = null; // null = creating new course
 let editingDeckId = null;   // null = creating new deck
 
+function renderColorPicker(currentColor = "gray") {
+  selectedColor = currentColor;
+  colorPicker.innerHTML = "";
+  Object.entries(COURSE_COLORS).forEach(([name, { swatch }]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `w-6 h-6 rounded-full ${swatch} transition-all ${
+      name === currentColor ? "ring-2 ring-offset-2 ring-offset-card ring-neutral-100" : "opacity-60 hover:opacity-100"
+    }`;
+    btn.addEventListener("click", () => {
+      selectedColor = name;
+      renderColorPicker(selectedColor); // re-render to move the ring highlight
+    });
+    colorPicker.appendChild(btn);
+  });
+}
+
 export function initializeCreationListeners() {
   // ---- Course modal (create + edit) ----
   newCourseBtn.addEventListener("click", () => openCourseModal(null));
@@ -36,18 +57,19 @@ export function initializeCreationListeners() {
   courseForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = document.getElementById("course-name").value.trim();
+    const color = selectedColor;
 
     if (editingCourseId) {
       await authFetch(`/courses/${editingCourseId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, color }),
       });
     } else {
       await authFetch("/courses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, color }),
       });
     }
     courseForm.reset();
@@ -185,6 +207,7 @@ export function openCourseModal(course) {
   courseModalTitle.textContent = course ? "Rename Course" : "New Course Collection";
   courseSubmitBtn.textContent = course ? "Save Changes" : "Create Course";
   document.getElementById("course-name").value = course ? course.name : "";
+  renderColorPicker(course ? course.color : "gray");
   courseModal.classList.remove("hidden");
 }
 
