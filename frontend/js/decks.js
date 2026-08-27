@@ -179,9 +179,6 @@ function renderDashboardGrid(grouped) {
           <span class="text-sm font-medium text-neutral-200 group-hover:text-white leading-tight line-clamp-2">${deck.name}</span>
           <div class="flex flex-col items-end gap-1 shrink-0">
             <span class="text-[10px] text-muted font-mono">${deck.total_cards} cards</span>
-            <button class="sm2-review-btn text-[9px] font-mono px-1 py-0.5 rounded border border-border hover:border-neutral-500 hover:text-white text-muted transition-colors" title="Classic SM-2 Review">
-              ${deck.due_count} SM-2
-            </button>
           </div>
         </div>
         <div class="flex items-center justify-between">
@@ -200,10 +197,6 @@ function renderDashboardGrid(grouped) {
         </div>
       `;
 
-      card.querySelector(".sm2-review-btn").addEventListener("click", (e) => {
-        e.stopPropagation(); // Prevents the main Exam Mode click
-        selectDeckForSM2(deck.id, deck.name);
-      });
       card.querySelector(".edit-deck-btn").addEventListener("click", (e) => {
         e.stopPropagation();
         openDeckModal(deck);
@@ -257,20 +250,6 @@ export async function selectDeck(deckId, deckName = "Flashcard Session") {
   }
 }
 
-// Dedicated function for the secondary SM-2 button
-export async function selectDeckForSM2(deckId, deckName = "Daily Review") {
-  state.examMode = false;
-  state.currentDeckId = deckId;
-  state.examSessionId = null;
-  updateBreadcrumbs("review", deckName);
-  
-  try {
-    await enterNormalReview(deckId);
-  } catch (err) {
-    console.error("Failed to load SM-2 review:", err);
-  }
-}
-
 resumeContinueBtn.addEventListener("click", async () => {
   resumeModal.classList.add("hidden");
   const res = await authFetch(`/exam-sessions/${state.currentDeckId}/resume`, { method: "POST" });
@@ -290,11 +269,5 @@ async function startExamSession(deckId) {
   const data = await res.json();
   state.examSessionId = data.session_id;
   state.dueCards = data.cards;
-  openCardArea();
-}
-
-async function enterNormalReview(deckId) {
-  const res = await authFetch(`/due-cards/${deckId}`);
-  state.dueCards = await res.json();
   openCardArea();
 }

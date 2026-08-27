@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 class Card:
-    def __init__(self, front, back, deck_id = 0, rating = "Unfamilliar", repetitions = 0, ease_factor = 2.5, interval_days = 0, last_reviewed = None, next_review_date = None, id = None ):
+    def __init__(self, front, back, deck_id = 0, rating = "Unfamiliar", repetitions = 0, ease_factor = 2.5, interval_days = 0, last_reviewed = None, next_review_date = None, id = None ):
         self.front = front
         self.back = back
         self.deck_id = deck_id

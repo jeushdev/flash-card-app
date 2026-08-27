@@ -8,6 +8,7 @@ from pydantic import BaseModel
 import database as db
 import models
 import sm2
+import leveling
 import security as sec
 
 # --- Pydantic Schemas ---
@@ -230,9 +231,27 @@ def rate_exam_card(session_id: int, rate_input: ExamRateInput, user_id: int = De
     session = db.get_session_by_id(session_id)
     if session is None or session.user_id != user_id:
         raise HTTPException(status_code=404, detail="Session not found")
+    card = db.get_card_by_id(rate_input.card_id, user_id)
+    if card is None:
+        raise HTTPException(status_code=404, detail="Card not found")
+
+    xp_awarded = leveling.xp_for_rating(card.rating, rate_input.rating)
+    db.update_card_rating(rate_input.card_id, rate_input.rating)
+
     mastered = rate_input.rating == "Mastered"
     remaining = db.advance_card(session_id, rate_input.card_id, mastered)
-    return {"remaining": remaining}
+
+    if remaining == 0:
+        ratings = db.get_deck_ratings(session.deck_id)
+        xp_awarded += leveling.xp_for_session_completion(leveling.deck_mastery_fraction(ratings))
+
+    progress = db.add_user_xp(user_id, xp_awarded)
+    return {
+        "remaining": remaining,
+        "xp_awarded": xp_awarded,
+        "xp": progress["xp"],
+        "level": progress["level"],
+    }
 
 
 # --- Static Files (Frontend Mount) ---

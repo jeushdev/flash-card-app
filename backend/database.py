@@ -1,5 +1,6 @@
 from models import Deck, Card, User, Course, ExamSession, ExamSessionCard
 from datetime import date, datetime, timedelta
+import leveling
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
@@ -170,6 +171,22 @@ def get_user_by_email(email):
             if row is None:
                 return None
             return User(row["email"], row["username"], row["name"], row["password_hash"], row["id"], row["created_on"], row["xp"], row["level"])
+
+def add_user_xp(user_id, xp_delta):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("UPDATE users SET xp = xp + %s WHERE id = %s RETURNING xp", (xp_delta, user_id))
+            new_xp = cursor.fetchone()[0]
+            new_level = leveling.level_for_xp(new_xp)
+            cursor.execute("UPDATE users SET level = %s WHERE id = %s", (new_level, user_id))
+        conn.commit()
+        return {"xp": new_xp, "level": new_level, "xp_awarded": xp_delta}
+
+def get_deck_ratings(deck_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT rating FROM cards WHERE deck_id = %s", (deck_id,))
+            return [row[0] for row in cursor.fetchall()]
 
 def create_course(course):
     with psycopg2.connect(DATABASE_URL) as conn:

@@ -77,11 +77,17 @@ export async function submitRating(rating) {
 
   if (state.examMode) {
     try {
-      await authFetch(`/exam-sessions/${state.examSessionId}/rate`, {
+      const res = await authFetch(`/exam-sessions/${state.examSessionId}/rate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ card_id: card.id, rating: rating }),
       });
+      const data = await res.json();
+      if (typeof data.xp === "number") {
+        state.xp = data.xp;
+        state.level = data.level;
+        state.lastXpAwarded = data.xp_awarded;
+      }
     } catch (err) {
       console.error("Failed to post exam rating:", err);
     }
