@@ -5,6 +5,8 @@ Users
 - name
 - password_hash
 - created_on
+- xp                 (lifetime accumulated XP, mastery-weighted)
+- level              (current level, derived from xp but stored denormalized)
 
 CREATE TABLE users (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -12,12 +14,15 @@ CREATE TABLE users (
     username TEXT UNIQUE NOT NULL,
     name TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    created_on TIMESTAMP NOT NULL DEFAULT now()
+    created_on TIMESTAMP NOT NULL DEFAULT now(),
+    xp INT NOT NULL DEFAULT 0,
+    level INT NOT NULL DEFAULT 1
 );
 
 Courses
 - id
 - user_id            (FK → Users.id)
+- color
 - name
 - created_on
 
@@ -25,6 +30,7 @@ CREATE TABLE courses (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id),
     name TEXT NOT NULL,
+    color i forgot what i put here,
     created_on TIMESTAMP NOT NULL DEFAULT now()
 );
 

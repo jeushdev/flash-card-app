@@ -22,13 +22,15 @@ class Deck:
         self.id = id
 
 class User:
-    def __init__(self, email, username, name, password_hash, id=None, created_on=None):
+    def __init__(self, email, username, name, password_hash, id=None, created_on=None, xp=0, level=1):
         self.email = email
         self.username = username
         self.name = name
         self.password_hash = password_hash
         self.id = id
         self.created_on = created_on if created_on else date.today().isoformat()
+        self.xp = xp
+        self.level = level
 
 class Course:
     def __init__(self, user_id, name, color="gray", id=None, created_on=None):

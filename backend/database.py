@@ -169,7 +169,7 @@ def get_user_by_email(email):
             row = cursor.fetchone()
             if row is None:
                 return None
-            return User(row["email"], row["username"], row["name"], row["password_hash"], row["id"], row["created_on"])
+            return User(row["email"], row["username"], row["name"], row["password_hash"], row["id"], row["created_on"], row["xp"], row["level"])
 
 def create_course(course):
     with psycopg2.connect(DATABASE_URL) as conn:
