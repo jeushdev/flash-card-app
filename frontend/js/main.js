@@ -1,6 +1,7 @@
 import { getToken } from "./api.js";
 import { authView, appWorkspace, activeContextLabel, refreshIcons } from "./ui.js";
 import { loadDecks } from "./decks.js";
+import { loadProfile } from "./progress.js";
 import { initializeCreationListeners } from "./creation.js";
 import "./auth.js";
 import "./review.js";
@@ -30,6 +31,7 @@ export function enterApp() {
   appWorkspace.classList.remove("hidden");
   activeContextLabel.textContent = "Dashboard";
   loadDecks();
+  loadProfile();
   refreshIcons();
 }
 

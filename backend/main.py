@@ -93,6 +93,13 @@ def login(login_input: LoginInput):
     token = sec.create_access_token(account.id)
     return {"access_token": token, "token_type": "bearer"}
 
+@app.get("/me")
+def get_me(user_id: int = Depends(get_current_user_id)):
+    user = db.get_user_by_id(user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"username": user.username, "name": user.name, **leveling.level_progress(user.xp)}
+
 
 # --- Decks ---
 
@@ -249,8 +256,7 @@ def rate_exam_card(session_id: int, rate_input: ExamRateInput, user_id: int = De
     return {
         "remaining": remaining,
         "xp_awarded": xp_awarded,
-        "xp": progress["xp"],
-        "level": progress["level"],
+        **leveling.level_progress(progress["xp"]),
     }
 
 

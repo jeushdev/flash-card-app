@@ -118,6 +118,7 @@ export function initializeCreationListeners() {
       body: JSON.stringify({ deck_id: cardModalDeckId, front, back }),
     });
     cardForm.reset();
+    loadDecks(); // refresh card counts / mastery on the dashboard
   });
 
   // ---- Bulk import (unchanged) ----

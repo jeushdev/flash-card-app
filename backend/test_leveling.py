@@ -55,6 +55,32 @@ class TestLevelForXp:
                 assert leveling.level_for_xp(leveling.xp_to_reach_level(n) - 1) == n - 1
 
 
+class TestLevelProgress:
+    def test_zero_xp(self):
+        assert leveling.level_progress(0) == {
+            "xp": 0, "level": 1, "xp_into_level": 0,
+            "xp_for_next_level": 50, "next_level_xp": 50,
+        }
+
+    def test_mid_level(self):
+        assert leveling.level_progress(75) == {
+            "xp": 75, "level": 2, "xp_into_level": 25,
+            "xp_for_next_level": 100, "next_level_xp": 150,
+        }
+
+    def test_exact_level_boundary(self):
+        p = leveling.level_progress(50)
+        assert p["level"] == 2
+        assert p["xp_into_level"] == 0
+        assert p["next_level_xp"] == 150
+
+    def test_progress_is_consistent_with_thresholds(self):
+        for xp in range(0, 3000, 7):
+            p = leveling.level_progress(xp)
+            assert 0 <= p["xp_into_level"] < p["xp_for_next_level"]
+            assert p["next_level_xp"] == leveling.xp_to_reach_level(p["level"] + 1)
+
+
 class TestDeckMasteryFraction:
     def test_empty_deck(self):
         assert leveling.deck_mastery_fraction([]) == 0.0

@@ -59,3 +59,18 @@ def level_for_xp(xp):
     while n > 1 and xp_to_reach_level(n) > xp:     # ... and down
         n -= 1
     return n
+
+
+def level_progress(xp):
+    """Current level plus where ``xp`` sits within it, for a progress bar."""
+    xp = max(int(xp), 0)
+    level = level_for_xp(xp)
+    current_level_xp = xp_to_reach_level(level)
+    next_level_xp = xp_to_reach_level(level + 1)
+    return {
+        "xp": xp,
+        "level": level,
+        "xp_into_level": xp - current_level_xp,
+        "xp_for_next_level": next_level_xp - current_level_xp,
+        "next_level_xp": next_level_xp,
+    }

@@ -30,6 +30,13 @@ export const queueCounter = document.getElementById("queue-counter");
 export const exitBtn = document.getElementById("exit-btn");
 export const doneExitBtn = document.getElementById("done-exit-btn");
 
+export const xpWidget = document.getElementById("xp-widget");
+export const xpLevelLabel = document.getElementById("xp-level-label");
+export const xpBarFill = document.getElementById("xp-bar-fill");
+export const xpFlash = document.getElementById("xp-flash");
+export const levelupToast = document.getElementById("levelup-toast");
+export const doneSessionXp = document.getElementById("done-session-xp");
+
 export function refreshIcons() {
   if (window.lucide) {
     window.lucide.createIcons();

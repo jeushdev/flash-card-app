@@ -135,13 +135,25 @@ def get_all_decks(user_id):
                 (user_id,)
             )
             all_rows = cursor.fetchall()
+
+            deck_ids = [row["id"] for row in all_rows]
+            ratings_by_deck = {deck_id: [] for deck_id in deck_ids}
+            if deck_ids:
+                cursor.execute(
+                    "SELECT deck_id, rating FROM cards WHERE deck_id = ANY(%s)",
+                    (deck_ids,)
+                )
+                for r in cursor.fetchall():
+                    ratings_by_deck[r["deck_id"]].append(r["rating"])
+
             decks = []
             for row in all_rows:
                 deck = Deck(row["name"], row["course_id"], row["created_on"], row["last_opened"], row["id"])
                 deck_dict = deck.__dict__
                 deck_dict["due_count"] = row["due_count"]
                 deck_dict["total_cards"] = row["total_cards"]  # <-- AND CHECK THIS IS HERE
-                deck_dict["course_color"] = row["course_color"]  
+                deck_dict["course_color"] = row["course_color"]
+                deck_dict["mastery"] = leveling.deck_mastery_fraction(ratings_by_deck[row["id"]])
                 decks.append(deck_dict)
             return decks
 
@@ -167,6 +179,15 @@ def get_user_by_email(email):
     with psycopg2.connect(DATABASE_URL) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
+            row = cursor.fetchone()
+            if row is None:
+                return None
+            return User(row["email"], row["username"], row["name"], row["password_hash"], row["id"], row["created_on"], row["xp"], row["level"])
+
+def get_user_by_id(user_id):
+    with psycopg2.connect(DATABASE_URL) as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
             row = cursor.fetchone()
             if row is None:
                 return None

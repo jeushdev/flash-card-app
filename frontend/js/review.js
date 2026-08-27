@@ -1,28 +1,41 @@
 import { authFetch } from "./api.js";
 import { state } from "./state.js";
-import { 
-  deckPicker, 
-  cardArea, 
-  doneView, 
-  cardViewport, 
-  cardInner, 
-  frontText, 
-  backText, 
-  ratingButtons, 
-  queueCounter, 
-  exitBtn, 
-  doneExitBtn, 
-  refreshIcons 
+import {
+  deckPicker,
+  cardArea,
+  doneView,
+  cardViewport,
+  cardInner,
+  frontText,
+  backText,
+  ratingButtons,
+  queueCounter,
+  exitBtn,
+  doneExitBtn,
+  doneSessionXp,
+  refreshIcons
 } from "./ui.js";
 import { updateBreadcrumbs } from "./ui.js";
+import { loadDecks } from "./decks.js";
+import {
+  applyProgress,
+  updateXpWidget,
+  flashXpGain,
+  celebrateLevelUp,
+  loadProfile,
+} from "./progress.js";
 
 export function returnToDashboard() {
   cardArea.classList.add("hidden");
   doneView.classList.add("hidden");
   deckPicker.classList.remove("hidden");
-  
+
   // Reset the breadcrumb text back to Dashboard
   updateBreadcrumbs("dashboard");
+
+  // A session may have changed card ratings (deck mastery) and player XP
+  loadDecks();
+  loadProfile();
   refreshIcons();
 }
 
@@ -40,6 +53,9 @@ export function showCurrentCard() {
   if (state.dueCards.length === 0) {
     cardArea.classList.add("hidden");
     doneView.classList.remove("hidden");
+    if (doneSessionXp) {
+      doneSessionXp.textContent = state.sessionXp ? `+${state.sessionXp} XP this session` : "";
+    }
     refreshIcons();
     return;
   }
@@ -84,9 +100,13 @@ export async function submitRating(rating) {
       });
       const data = await res.json();
       if (typeof data.xp === "number") {
-        state.xp = data.xp;
-        state.level = data.level;
+        const prevLevel = state.level;
+        applyProgress(data);
         state.lastXpAwarded = data.xp_awarded;
+        state.sessionXp += data.xp_awarded || 0;
+        updateXpWidget();
+        flashXpGain(data.xp_awarded);
+        if (data.level > prevLevel) celebrateLevelUp(data.level);
       }
     } catch (err) {
       console.error("Failed to post exam rating:", err);

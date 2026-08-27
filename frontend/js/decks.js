@@ -12,6 +12,7 @@ import { openCardArea } from "./review.js";
 import { openCardModal, openDeckModal, openCourseModal } from "./creation.js";
 import { updateBreadcrumbs } from "./ui.js";
 import { getBorderClass, getDotClass } from "./colors.js";
+import { masteryBadge } from "./progress.js";
 
 
 export async function loadDecks() {
@@ -179,6 +180,7 @@ function renderDashboardGrid(grouped) {
           <span class="text-sm font-medium text-neutral-200 group-hover:text-white leading-tight line-clamp-2">${deck.name}</span>
           <div class="flex flex-col items-end gap-1 shrink-0">
             <span class="text-[10px] text-muted font-mono">${deck.total_cards} cards</span>
+            ${deck.total_cards ? masteryBadge(deck.mastery) : ""}
           </div>
         </div>
         <div class="flex items-center justify-between">
@@ -256,6 +258,7 @@ resumeContinueBtn.addEventListener("click", async () => {
   const data = await res.json();
   state.examSessionId = data.session_id;
   state.dueCards = data.cards;
+  state.sessionXp = 0;
   openCardArea();
 });
 
@@ -269,5 +272,6 @@ async function startExamSession(deckId) {
   const data = await res.json();
   state.examSessionId = data.session_id;
   state.dueCards = data.cards;
+  state.sessionXp = 0;
   openCardArea();
 }

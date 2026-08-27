@@ -26,7 +26,18 @@
             hover: '#262626',
             border: '#2a2a2a',
             muted: '#737373',
-          }
+          },
+          keyframes: {
+            'xp-pop': {
+              '0%':   { opacity: '0', transform: 'translateY(4px)' },
+              '15%':  { opacity: '1' },
+              '80%':  { opacity: '1' },
+              '100%': { opacity: '0', transform: 'translateY(-10px)' },
+            },
+          },
+          animation: {
+            'xp-pop': 'xp-pop 1s ease-out forwards',
+          },
         }
       }
     }
@@ -161,6 +172,12 @@
         </div>
         
         <div class="flex items-center gap-4 text-xs text-muted">
+          <div id="xp-widget" class="flex items-center gap-2 font-mono" title="0 / 50 XP">
+            <span id="xp-level-label" class="px-1.5 py-0.5 bg-card border border-border rounded text-neutral-300 transition-transform">Lv 1</span>
+            <span class="w-24 h-1.5 bg-card border border-border rounded-full overflow-hidden">
+              <span id="xp-bar-fill" class="block h-full bg-emerald-500 transition-[width] duration-500" style="width:0%"></span>
+            </span>
+          </div>
           <span class="hidden sm:inline-flex items-center gap-1 font-mono">
             <kbd class="px-1.5 py-0.5 bg-card border border-border rounded text-neutral-300">Space</kbd> Flip
           </span>
@@ -220,6 +237,8 @@
           </div>
 
           <!-- Rating Bar -->
+          <div class="relative">
+          <span id="xp-flash" class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-mono text-emerald-400 opacity-0 pointer-events-none"></span>
           <div id="rating-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2 opacity-0 pointer-events-none transition-opacity duration-200">
             <button class="rate-btn flex flex-col items-center justify-center p-3 bg-card border border-border rounded-lg hover:border-red-500/50 hover:bg-red-500/10 text-neutral-300 hover:text-red-400 transition-all text-xs font-medium" data-rating="Forgotten">
               <span>Forgotten</span>
@@ -238,6 +257,7 @@
               <span class="text-[10px] font-mono text-muted mt-0.5">Key 4</span>
             </button>
           </div>
+          </div>
         </section>
 
         <!-- PANEL 3: QUEUE COMPLETE -->
@@ -246,8 +266,9 @@
             <i data-lucide="check" class="w-6 h-6"></i>
           </div>
           <div class="space-y-1">
-            <h2 class="text-base font-semibold text-neutral-100">Review Complete</h2>
-            <p class="text-xs text-muted">All due cards in this queue have been processed.</p>
+            <h2 class="text-base font-semibold text-neutral-100">Session Complete</h2>
+            <p class="text-xs text-muted">You've cleared every card in this deck.</p>
+            <p id="done-session-xp" class="text-xs font-mono text-emerald-400"></p>
           </div>
           <button id="done-exit-btn" class="px-4 py-2 bg-card hover:bg-hover border border-border rounded-lg text-xs font-medium text-neutral-200 transition-colors">
             Return to Dashboard
@@ -259,6 +280,9 @@
   </div>
 
   <!-- ================= MODALS ================= -->
+
+  <!-- Level-up Toast -->
+  <div id="levelup-toast" class="hidden fixed inset-x-0 top-20 mx-auto w-fit z-50 px-4 py-2 bg-card border border-emerald-500/40 rounded-lg text-sm font-mono text-emerald-300 shadow-2xl opacity-0 transition-opacity duration-300 pointer-events-none"></div>
 
   <!-- Resume Exam Modal -->
   <div id="resume-modal" class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 hidden">
