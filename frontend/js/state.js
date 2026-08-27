@@ -8,6 +8,6 @@ export const state = {
   level: 1,
   xp_into_level: 0,
   xp_for_next_level: 50,
-  lastXpAwarded: 0,
   sessionXp: 0,
+  sessionDirty: false,
 };

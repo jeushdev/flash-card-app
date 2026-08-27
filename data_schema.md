@@ -30,7 +30,7 @@ CREATE TABLE courses (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(id),
     name TEXT NOT NULL,
-    color i forgot what i put here,
+    color TEXT NOT NULL DEFAULT 'gray',
     created_on TIMESTAMP NOT NULL DEFAULT now()
 );
 
@@ -56,12 +56,14 @@ Cards
 - deck_id            (FK → Decks.id)
 - front
 - back
-- rating
-- repetitions
-- ease_factor
-- interval_days
-- last_reviewed
-- next_review_date
+- rating             (exam-mode mastery signal: 'Unfamiliar' → 'Forgotten' → 'Okay' → 'Familiar' → 'Mastered';
+                      written by POST /exam-sessions/{id}/rate, read by leveling.xp_for_rating and
+                      leveling.deck_mastery_fraction)
+- repetitions        (legacy SM-2 — retained, no longer written)
+- ease_factor        (legacy SM-2 — retained, no longer written)
+- interval_days      (legacy SM-2 — retained, no longer written)
+- last_reviewed      (legacy SM-2 — retained, no longer written)
+- next_review_date   (legacy SM-2 — retained, no longer written)
 
 CREATE TABLE cards (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -105,3 +107,15 @@ CREATE TABLE examsessioncards (
     card_id INT NOT NULL REFERENCES cards(id),
     position INT NOT NULL
 );
+
+
+API payload notes (not columns)
+
+GET /decks — each deck is the Decks row plus computed fields:
+  - total_cards     (count of cards in the deck)
+  - due_count       (legacy SM-2 count; cards with next_review_date <= today)
+  - course_color    (color of the linked course, or null)
+  - mastery         (0.0–1.0: average cards.rating rung / 4 across the deck; 0.0 if empty)
+
+GET /me — { username, name, xp, level, xp_into_level, xp_for_next_level, next_level_xp }
+  Level curve: cumulative XP to reach level N = 25 * N * (N - 1). See backend/leveling.py.

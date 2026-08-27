@@ -33,9 +33,12 @@ export function returnToDashboard() {
   // Reset the breadcrumb text back to Dashboard
   updateBreadcrumbs("dashboard");
 
-  // A session may have changed card ratings (deck mastery) and player XP
-  loadDecks();
-  loadProfile();
+  // Only refetch if a rating actually changed something this session
+  if (state.sessionDirty) {
+    loadDecks();      // deck mastery may have changed
+    loadProfile();    // player XP / level may have changed
+    state.sessionDirty = false;
+  }
   refreshIcons();
 }
 
@@ -102,8 +105,8 @@ export async function submitRating(rating) {
       if (typeof data.xp === "number") {
         const prevLevel = state.level;
         applyProgress(data);
-        state.lastXpAwarded = data.xp_awarded;
         state.sessionXp += data.xp_awarded || 0;
+        state.sessionDirty = true;
         updateXpWidget();
         flashXpGain(data.xp_awarded);
         if (data.level > prevLevel) celebrateLevelUp(data.level);
@@ -149,6 +152,3 @@ window.addEventListener("keydown", (e) => {
     }
   }
 });
-
-exitBtn.addEventListener("click", returnToDashboard);
-doneExitBtn.addEventListener("click", returnToDashboard);

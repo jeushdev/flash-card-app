@@ -259,6 +259,7 @@ resumeContinueBtn.addEventListener("click", async () => {
   state.examSessionId = data.session_id;
   state.dueCards = data.cards;
   state.sessionXp = 0;
+  state.sessionDirty = false;
   openCardArea();
 });
 
@@ -273,5 +274,6 @@ async function startExamSession(deckId) {
   state.examSessionId = data.session_id;
   state.dueCards = data.cards;
   state.sessionXp = 0;
+  state.sessionDirty = false;
   openCardArea();
 }

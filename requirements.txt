@@ -6,3 +6,4 @@ python-jose[cryptography]
 bcrypt
 psycopg2-binary
 pytest
+httpx
