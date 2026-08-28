@@ -1,9 +1,10 @@
 fastapi
+anyio
 uvicorn[standard]
 pydantic
 python-dotenv
 python-jose[cryptography]
 bcrypt
-psycopg2-binary
+psycopg2-binary==2.9.12
 pytest
 httpx

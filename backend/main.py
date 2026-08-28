@@ -1,5 +1,8 @@
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
+
+import anyio
 from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -46,7 +49,23 @@ class ExamRateInput(BaseModel):
 
 # --- App Initialization ---
 
-app = FastAPI(title="Spaced Repetition & Flashcard API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Warm the DB pool once at boot so the first request doesn't pay the
+    # handshake. Cap the sync-route threadpool below the pool ceiling so
+    # ThreadedConnectionPool.getconn() can never raise "pool exhausted"
+    # (it does not block when full). Invariant: DB_THREAD_LIMIT < DB_POOL_MAX.
+    db.init_pool()
+    anyio.to_thread.current_default_thread_limiter().total_tokens = int(
+        os.getenv("DB_THREAD_LIMIT", "15")
+    )
+    try:
+        yield
+    finally:
+        db.close_pool()
+
+
+app = FastAPI(title="Spaced Repetition & Flashcard API", lifespan=lifespan)
 
 # Add CORS Middleware
 app.add_middleware(
@@ -216,13 +235,7 @@ def exam_session_status(deck_id: int, user_id: int = Depends(get_current_user_id
 
 @app.post("/exam-sessions/{deck_id}/start")
 def start_exam_session(deck_id: int, user_id: int = Depends(get_current_user_id)):
-    existing = db.get_active_session(deck_id, user_id)
-    if existing is not None:
-        db.set_session_status(existing.id, "abandoned")
-    new_session_id = db.create_session(deck_id, user_id)
-    cards = db.get_all_cards_by_deck(deck_id, user_id)
-    card_ids = [card.id for card in cards]
-    db.add_cards_to_session(new_session_id, card_ids)
+    new_session_id, cards = db.start_exam_session_tx(deck_id, user_id)
     return {"session_id": new_session_id, "cards": [card.__dict__ for card in cards]}
 
 @app.post("/exam-sessions/{deck_id}/resume")
@@ -235,28 +248,17 @@ def resume_exam_session(deck_id: int, user_id: int = Depends(get_current_user_id
 
 @app.post("/exam-sessions/{session_id}/rate")
 def rate_exam_card(session_id: int, rate_input: ExamRateInput, user_id: int = Depends(get_current_user_id)):
-    session = db.get_session_by_id(session_id)
-    if session is None or session.user_id != user_id:
-        raise HTTPException(status_code=404, detail="Session not found")
-    card = db.get_card_by_id(rate_input.card_id, user_id)
-    if card is None:
-        raise HTTPException(status_code=404, detail="Card not found")
-
-    xp_awarded = leveling.xp_for_rating(card.rating, rate_input.rating)
-    db.update_card_rating(rate_input.card_id, rate_input.rating)
-
-    mastered = rate_input.rating == "Mastered"
-    remaining = db.advance_card(session_id, rate_input.card_id, mastered)
-
-    if remaining == 0:
-        ratings = db.get_deck_ratings(session.deck_id)
-        xp_awarded += leveling.xp_for_session_completion(leveling.deck_mastery_fraction(ratings))
-
-    progress = db.add_user_xp(user_id, xp_awarded)
+    result = db.rate_exam_card_tx(session_id, rate_input.card_id, rate_input.rating, user_id)
+    if not result["ok"]:
+        detail = {
+            "session_not_found": "Session not found",
+            "card_not_found": "Card not found",
+        }[result["reason"]]
+        raise HTTPException(status_code=404, detail=detail)
     return {
-        "remaining": remaining,
-        "xp_awarded": xp_awarded,
-        **leveling.level_progress(progress["xp"]),
+        "remaining": result["remaining"],
+        "xp_awarded": result["xp_awarded"],
+        **leveling.level_progress(result["xp"]),
     }
 
 

@@ -30,6 +30,8 @@ export const queueCounter = document.getElementById("queue-counter");
 export const exitBtn = document.getElementById("exit-btn");
 export const doneExitBtn = document.getElementById("done-exit-btn");
 
+export const toastContainer = document.getElementById("toast-container");
+
 export const xpWidget = document.getElementById("xp-widget");
 export const xpLevelLabel = document.getElementById("xp-level-label");
 export const xpBarFill = document.getElementById("xp-bar-fill");
