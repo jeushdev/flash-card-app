@@ -119,6 +119,13 @@ def get_me(user_id: int = Depends(get_current_user_id)):
         raise HTTPException(status_code=404, detail="User not found")
     return {"username": user.username, "name": user.name, **leveling.level_progress(user.xp)}
 
+@app.get("/users/me/stats")
+def get_my_stats(user_id: int = Depends(get_current_user_id)):
+    stats = db.get_user_stats(user_id)
+    if stats is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return stats
+
 
 # --- Decks ---
 

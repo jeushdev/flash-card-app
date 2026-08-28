@@ -41,6 +41,8 @@ Decks
 - name
 - created_on
 - last_opened
+- times_completed    (Deck Mastery: count of exam sessions for this deck cleared to completion;
+                      incremented by database.rate_exam_card_tx when remaining hits 0)
 
 CREATE TABLE decks (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -48,7 +50,8 @@ CREATE TABLE decks (
     course_id INT REFERENCES courses(id),
     name TEXT NOT NULL,
     created_on TIMESTAMP NOT NULL DEFAULT now(),
-    last_opened TIMESTAMP DEFAULT NULL
+    last_opened TIMESTAMP DEFAULT NULL,
+    times_completed INT NOT NULL DEFAULT 0
 );
 
 Cards
@@ -108,6 +111,25 @@ CREATE TABLE examsessioncards (
     position INT NOT NULL
 );
 
+ActivityLogs
+- id
+- user_id            (FK → Users.id, ON DELETE CASCADE)
+- study_date         (DATE; one row per user per calendar day — UNIQUE (user_id, study_date))
+- cards_studied      (ratings submitted that day; +1 per POST /exam-sessions/{id}/rate)
+- sessions_completed (exam sessions cleared that day; +1 when a session's queue empties)
+
+CREATE TABLE activity_logs (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    study_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    cards_studied INT NOT NULL DEFAULT 0,
+    sessions_completed INT NOT NULL DEFAULT 0,
+    UNIQUE (user_id, study_date)
+);
+CREATE INDEX idx_activity_logs_user_date ON activity_logs (user_id, study_date);
+
+Applied by backend/migrations/002_profile_stats.sql.
+
 
 API payload notes (not columns)
 
@@ -119,3 +141,16 @@ GET /decks — each deck is the Decks row plus computed fields:
 
 GET /me — { username, name, xp, level, xp_into_level, xp_for_next_level, next_level_xp }
   Level curve: cumulative XP to reach level N = 25 * N * (N - 1). See backend/leveling.py.
+
+GET /users/me/stats — Profile & Stats view payload:
+  {
+    total_xp,
+    current_level, current_level_xp, xp_for_next_level
+        (current_level_xp / xp_for_next_level are ABSOLUTE cumulative XP thresholds:
+         bar fill = (total_xp - current_level_xp) / (xp_for_next_level - current_level_xp)),
+    total_sessions_completed (count of examsessions with status='completed'),
+    deck_mastery: [{ deck_name, times_completed }, ...]  (all of the user's decks, most-completed first),
+    heatmap_data: [{ date: "YYYY-MM-DD", cards_studied }, ...]  (activity_logs, last ~53 weeks)
+  }
+  Level curve: same as GET /me — cumulative XP to reach level N = 25 * N * (N - 1),
+  via leveling.level_progress(). The header widget, GET /me and this endpoint all agree.

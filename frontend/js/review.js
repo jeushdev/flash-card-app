@@ -49,6 +49,7 @@ doneExitBtn.addEventListener("click", returnToDashboard);
 export function openCardArea() {
   deckPicker.classList.add("hidden");
   doneView.classList.add("hidden");
+  document.getElementById("profile-view")?.classList.add("hidden");
   cardArea.classList.remove("hidden");
   showCurrentCard();
 }

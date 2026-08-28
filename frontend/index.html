@@ -129,6 +129,16 @@
           </button>
         </div>
 
+        <!-- Workspace Nav -->
+        <div class="p-3 border-b border-border space-y-1">
+          <button id="nav-dashboard-btn" class="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted hover:text-neutral-200 hover:bg-card rounded-md transition-colors">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
+          </button>
+          <button id="nav-profile-btn" class="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted hover:text-neutral-200 hover:bg-card rounded-md transition-colors">
+            <i data-lucide="user-round" class="w-3.5 h-3.5"></i> Profile &amp; Stats
+          </button>
+        </div>
+
         <!-- Action Triggers -->
         <div class="p-3 border-b border-border space-y-1">
           <button id="new-course-btn" class="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted hover:text-neutral-200 hover:bg-card rounded-md transition-colors">
@@ -265,6 +275,20 @@
             </button>
           </div>
           </div>
+        </section>
+
+        <!-- PANEL 4: PROFILE & STATS -->
+        <section id="profile-view" class="w-full space-y-6 hidden self-start py-4">
+          <div class="flex items-center justify-between">
+            <div class="space-y-1">
+              <h1 class="text-xl font-semibold text-neutral-100 tracking-tight">Profile &amp; Progress</h1>
+              <p class="text-xs text-muted">Your XP, study activity, and deck mastery.</p>
+            </div>
+            <button id="profile-back-btn" class="text-xs text-muted hover:text-neutral-200 flex items-center gap-1.5 transition-colors shrink-0">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Dashboard
+            </button>
+          </div>
+          <div id="profile-content" class="space-y-8"></div>
         </section>
 
         <!-- PANEL 3: QUEUE COMPLETE -->

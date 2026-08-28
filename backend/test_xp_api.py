@@ -8,6 +8,7 @@ Run from the ``backend/`` directory:  python -m pytest test_xp_api.py -q
 """
 import os
 import time
+from datetime import date
 
 import psycopg2
 import pytest
@@ -119,3 +120,46 @@ def test_xp_accumulates_and_session_bonus_applies(account):
     me = client.get("/me", headers=h).json()
     assert me["xp"] == 94
     assert me["level"] == 2
+
+
+# --- Profile & Stats (GET /users/me/stats) ----------------------------
+
+def test_stats_shape_and_starting_values(account):
+    body = client.get("/users/me/stats", headers=account["headers"]).json()
+    assert set(body) == {
+        "total_xp", "current_level", "current_level_xp", "xp_for_next_level",
+        "total_sessions_completed", "deck_mastery", "heatmap_data",
+    }
+    assert body["total_xp"] == 0
+    assert body["current_level"] == 1          # same curve as GET /me
+    assert body["current_level_xp"] == 0       # 25 * 1 * 0
+    assert body["xp_for_next_level"] == 50     # 25 * 2 * 1
+    assert body["total_sessions_completed"] == 0
+    assert body["heatmap_data"] == []
+    # The fresh deck is listed with a zero counter.
+    assert any(d["deck_name"] == "XP Test Deck" and d["times_completed"] == 0
+               for d in body["deck_mastery"])
+
+
+def test_stats_requires_auth():
+    assert client.get("/users/me/stats").status_code in (401, 422)
+
+
+def test_completing_a_session_updates_stats_and_heatmap(account):
+    h = account["headers"]
+    sid = client.post(f"/exam-sessions/{account['deck_id']}/start", headers=h).json()["session_id"]
+    for cid in account["card_ids"]:
+        client.post(f"/exam-sessions/{sid}/rate",
+                    json={"card_id": cid, "rating": "Mastered"}, headers=h)
+
+    body = client.get("/users/me/stats", headers=h).json()
+    assert body["total_sessions_completed"] == 1
+    assert body["total_xp"] == 94
+    assert body["current_level"] == leveling.level_for_xp(94) == 2
+
+    deck = next(d for d in body["deck_mastery"] if d["deck_name"] == "XP Test Deck")
+    assert deck["times_completed"] == 1
+
+    today = date.today().isoformat()
+    day = next(d for d in body["heatmap_data"] if d["date"] == today)
+    assert day["cards_studied"] == 2   # one rating per card

@@ -7,10 +7,19 @@ import "./auth.js";
 import "./review.js";
 import { breadcrumbWorkspaceBtn } from "./ui.js";
 import { returnToDashboard } from "./review.js";
+import { showProfileView, showDashboard, isProfileOpen } from "./stats.js";
 
-// Allow clicking "Workspace" to exit active card study session
+// Sidebar workspace nav
+document.getElementById("nav-profile-btn")?.addEventListener("click", showProfileView);
+document.getElementById("nav-dashboard-btn")?.addEventListener("click", showDashboard);
+
+// Allow clicking "Workspace" to exit an active session or the profile view
 if (breadcrumbWorkspaceBtn) {
   breadcrumbWorkspaceBtn.addEventListener("click", () => {
+    if (isProfileOpen()) {
+      showDashboard();
+      return;
+    }
     const isStudying = !document.getElementById("card-area").classList.contains("hidden");
     const isDone = !document.getElementById("done-view").classList.contains("hidden");
 

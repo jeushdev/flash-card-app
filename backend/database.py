@@ -380,6 +380,27 @@ def advance_card(session_id, card_id, mastered):
     with get_db_connection() as conn:
         return _advance_card(conn, session_id, card_id, mastered)
 
+def _bump_activity(conn, user_id, cards_delta=0, sessions_delta=0):
+    """Upsert today's activity_logs row, incrementing the given counters."""
+    with conn.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO activity_logs (user_id, study_date, cards_studied, sessions_completed) "
+            "VALUES (%s, CURRENT_DATE, %s, %s) "
+            "ON CONFLICT (user_id, study_date) DO UPDATE SET "
+            "  cards_studied      = activity_logs.cards_studied      + EXCLUDED.cards_studied, "
+            "  sessions_completed = activity_logs.sessions_completed + EXCLUDED.sessions_completed",
+            (user_id, cards_delta, sessions_delta),
+        )
+
+
+def _increment_deck_completions(conn, deck_id):
+    with conn.cursor() as cursor:
+        cursor.execute(
+            "UPDATE decks SET times_completed = times_completed + 1 WHERE id = %s",
+            (deck_id,),
+        )
+
+
 def _get_session(conn, session_id):
     with conn.cursor(cursor_factory=RealDictCursor) as cursor:
         cursor.execute("SELECT * FROM examsessions WHERE id = %s", (session_id,))
@@ -412,6 +433,10 @@ def start_exam_session_tx(deck_id, user_id):
 def rate_exam_card_tx(session_id, card_id, new_rating, user_id):
     """Re-rate a card, advance the exam queue and award XP atomically.
 
+    Also logs today's activity (cards_studied += 1 per rating) and, on the
+    rating that clears the session, bumps sessions_completed and the deck's
+    times_completed counter — all in the same transaction.
+
     Returns {"ok": False, "reason": ...} when the session or card is not
     found / not owned by the user; otherwise the data the route needs.
     """
@@ -425,11 +450,16 @@ def rate_exam_card_tx(session_id, card_id, new_rating, user_id):
 
         xp_awarded = leveling.xp_for_rating(card.rating, new_rating)
         _update_card_rating(conn, card_id, new_rating)
+        _bump_activity(conn, user_id, cards_delta=1)
+
         remaining = _advance_card(conn, session_id, card_id, new_rating == "Mastered")
         if remaining == 0:
             ratings = _deck_ratings(conn, session.deck_id)
             xp_awarded += leveling.xp_for_session_completion(
                 leveling.deck_mastery_fraction(ratings))
+            _bump_activity(conn, user_id, sessions_delta=1)
+            _increment_deck_completions(conn, session.deck_id)
+
         progress = _add_user_xp(conn, user_id, xp_awarded)
 
     return {
@@ -437,6 +467,63 @@ def rate_exam_card_tx(session_id, card_id, new_rating, user_id):
         "remaining": remaining,
         "xp_awarded": xp_awarded,
         "xp": progress["xp"],
+    }
+
+
+def get_user_stats(user_id):
+    """Everything GET /users/me/stats needs, in one pooled connection.
+
+    Returns None when the user does not exist.
+    """
+    with get_db_connection() as conn:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute("SELECT xp FROM users WHERE id = %s", (user_id,))
+            row = cursor.fetchone()
+            if row is None:
+                return None
+            total_xp = row["xp"] or 0
+
+            # Completed exam sessions are the authoritative session count:
+            # examsessions.status flips to 'completed' in _advance_card.
+            cursor.execute(
+                "SELECT COUNT(*) AS n FROM examsessions "
+                "WHERE user_id = %s AND status = 'completed'",
+                (user_id,),
+            )
+            total_sessions_completed = cursor.fetchone()["n"]
+
+            cursor.execute(
+                "SELECT name AS deck_name, times_completed FROM decks "
+                "WHERE user_id = %s ORDER BY times_completed DESC, name ASC",
+                (user_id,),
+            )
+            deck_mastery = [dict(r) for r in cursor.fetchall()]
+
+            # ~53 weeks of history for the contribution grid.
+            cursor.execute(
+                "SELECT study_date, cards_studied FROM activity_logs "
+                "WHERE user_id = %s AND study_date > CURRENT_DATE - 371 "
+                "ORDER BY study_date ASC",
+                (user_id,),
+            )
+            heatmap_data = [
+                {"date": r["study_date"].isoformat(), "cards_studied": r["cards_studied"]}
+                for r in cursor.fetchall()
+            ]
+
+    # Same level curve as GET /me and the XP header widget
+    # (leveling.level_progress). xp_for_next_level / current_level_xp are
+    # absolute cumulative XP thresholds, so the frontend can draw the bar
+    # without re-deriving the curve.
+    progress = leveling.level_progress(total_xp)
+    return {
+        "total_xp": total_xp,
+        "current_level": progress["level"],
+        "current_level_xp": progress["xp"] - progress["xp_into_level"],
+        "xp_for_next_level": progress["next_level_xp"],
+        "total_sessions_completed": total_sessions_completed,
+        "deck_mastery": deck_mastery,
+        "heatmap_data": heatmap_data,
     }
 
 
