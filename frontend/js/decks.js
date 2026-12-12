@@ -1,3 +1,4 @@
+import { escapeHtml } from "./escape.js";
 import { authFetch } from "./api.js";
 import { state } from "./state.js";
 import { 
@@ -78,7 +79,7 @@ function renderSidebarTree(grouped) {
     header.innerHTML = `
       <i data-lucide="chevron-down" class="w-3 h-3 text-neutral-500 transition-transform toggle-chevron"></i>
       <span class="w-1.5 h-1.5 rounded-full ${getDotClass(group.courseColor)} shrink-0"></span>
-      <span class="truncate">${group.courseName}</span>
+      <span class="truncate">${escapeHtml(group.courseName)}</span>
     `;
     wrapper.appendChild(header);
 
@@ -89,7 +90,7 @@ function renderSidebarTree(grouped) {
       const btn = document.createElement("button");
       btn.className = "w-full flex items-center justify-between px-2.5 py-1.5 text-xs text-neutral-300 hover:text-white hover:bg-card rounded-md transition-colors text-left group";
       btn.innerHTML = `
-        <span class="truncate">${deck.name}</span>
+        <span class="truncate">${escapeHtml(deck.name)}</span>
         <i data-lucide="chevron-right" class="w-3 h-3 text-muted group-hover:text-neutral-300 opacity-0 group-hover:opacity-100 transition-all"></i>
       `;
       btn.addEventListener("click", () => selectDeck(deck.id, deck.name));
@@ -139,7 +140,7 @@ function renderDashboardGrid(grouped) {
       <div class="flex items-center gap-2 border-b border-border pb-2 cursor-pointer toggle-section-header">
         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted transition-transform toggle-chevron"></i>
         <span class="w-2 h-2 rounded-full ${getDotClass(group.courseColor)} shrink-0"></span>
-        <h2 class="text-sm font-semibold text-neutral-200 tracking-tight">${group.courseName}</h2>
+        <h2 class="text-sm font-semibold text-neutral-200 tracking-tight">${escapeHtml(group.courseName)}</h2>
         <span class="text-[10px] font-mono px-2 py-0.5 bg-card border border-border rounded text-muted">${group.decks.length} deck${group.decks.length !== 1 ? 's' : ''}</span>
         ${courseActions}
       </div>
@@ -177,7 +178,7 @@ function renderDashboardGrid(grouped) {
       card.className = `p-4 bg-card border border-border border-l-4 ${getBorderClass(deck.course_color)} rounded-xl hover:border-neutral-500 hover:bg-hover transition-all cursor-pointer flex flex-col justify-between group h-28`;
       card.innerHTML = `
         <div class="flex items-start justify-between">
-          <span class="text-sm font-medium text-neutral-200 group-hover:text-white leading-tight line-clamp-2">${deck.name}</span>
+          <span class="text-sm font-medium text-neutral-200 group-hover:text-white leading-tight line-clamp-2">${escapeHtml(deck.name)}</span>
           <div class="flex flex-col items-end gap-1 shrink-0">
             <span class="text-[10px] text-muted font-mono">${deck.total_cards} cards</span>
             ${deck.total_cards ? masteryBadge(deck.mastery) : ""}
@@ -226,7 +227,7 @@ function populateBulkImportDropdown(decks, courseMap) {
   bulkSelect.innerHTML = decks
     .map((d) => {
       const course = d.course_id && courseMap[d.course_id] ? courseMap[d.course_id] : "Unassigned";
-      return `<option value="${d.id}">${d.name} (${course})</option>`;
+      return `<option value="${d.id}">${escapeHtml(d.name)} (${escapeHtml(course)})</option>`;
     })
     .join("");
 }

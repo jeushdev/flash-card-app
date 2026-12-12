@@ -68,12 +68,13 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Spaced Repetition & Flashcard API", lifespan=lifespan)
 
 # Add CORS Middleware
+# The frontend is served by this app, so cross-origin access is off by default.
+# Set ALLOWED_ORIGINS (comma-separated) if it is ever hosted elsewhere.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()],
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 # --- Auth Helper ---
