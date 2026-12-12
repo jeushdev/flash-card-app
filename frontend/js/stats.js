@@ -1,3 +1,4 @@
+import { escapeHtml } from "./escape.js";
 import { authFetch } from "./api.js";
 import { refreshIcons, activeContextLabel, updateBreadcrumbs } from "./ui.js";
 
@@ -182,7 +183,7 @@ function buildDeckMastery(decks) {
     .map(
       (d) => `
       <div class="flex items-center justify-between px-4 py-2.5">
-        <span class="text-xs text-neutral-200 truncate">${d.deck_name}</span>
+        <span class="text-xs text-neutral-200 truncate">${escapeHtml(d.deck_name)}</span>
         <span class="text-[10px] font-mono shrink-0 ${d.times_completed ? "text-amber-400" : "text-muted"}">
           ${d.times_completed}&times; completed
         </span>
